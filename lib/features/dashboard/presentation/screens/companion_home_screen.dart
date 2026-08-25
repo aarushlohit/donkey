@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/mascots/data/mascot_registry.dart';
-import 'package:donkey/features/mascots/domain/models/mascot_profile.dart';
 import 'package:donkey/features/tasks/data/task_repository.dart';
-import 'package:donkey/features/tasks/presentation/widgets/task_card.dart';
+import 'package:donkey/features/tasks/domain/models/task_model.dart';
 import 'package:donkey/features/auth/data/auth_repository.dart';
-import 'package:donkey/shared/widgets/donkey_top_bar.dart';
-import 'package:donkey/shared/widgets/donkey_section_header.dart';
-import 'package:donkey/shared/widgets/donkey_progress_bar.dart';
-import 'package:donkey/shared/widgets/donkey_empty_state.dart';
+import 'package:donkey/features/tasks/presentation/screens/reminder_arrived_screen.dart';
 
 class CompanionHomeScreen extends StatelessWidget {
   final VoidCallback? onOpenCreateTask;
@@ -36,299 +33,284 @@ class CompanionHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final authRepo = context.watch<AuthRepository>();
-    final userName = authRepo.currentUser?.displayName ?? 'Friend';
-    final userMascotId = authRepo.currentUser?.avatarMascotId ?? 'donkey';
-    final mascot = MascotRegistry.getById(userMascotId);
+    final rawName = authRepo.currentUser?.displayName;
+    final userName = (rawName != null && rawName.isNotEmpty) ? rawName : 'Aria';
 
     final taskRepo = context.watch<TaskRepository>();
-    final todayTasks = taskRepo.getDueTasksForDate(DateTime.now());
-    final totalCount = todayTasks.length;
-    final completedCount = todayTasks.where((t) => t.isCompleted).length;
-    final progress = totalCount == 0 ? 0.0 : completedCount / totalCount;
+    final liveTasks = taskRepo.tasks;
 
     final hour = DateTime.now().hour;
     final greeting = _greetingForHour(hour);
     final emoji = _greetingEmoji(hour);
 
+    // Fallback demo reminders matching mockup Screen #3 if user has no reminders yet
+    final displayTasks = liveTasks.isNotEmpty
+        ? liveTasks
+        : [
+            TaskModel(
+              id: 'demo_1',
+              title: 'Lunch Time 🍱',
+              category: 'Food',
+              time: 'Today, 1:00 PM',
+              mascotId: 'mochi',
+              cuteMessage: "Don't skip your lunch! 🍲",
+            ),
+            TaskModel(
+              id: 'demo_2',
+              title: 'NPTEL Assignment 📚',
+              category: 'Study',
+              time: 'Sun, 6:00 PM',
+              mascotId: 'mimi',
+              cuteMessage: "Let's complete your assignment together! 📖",
+            ),
+            TaskModel(
+              id: 'demo_3',
+              title: 'Night Tablet 💊',
+              category: 'Health',
+              time: 'Today, 9:30 PM',
+              mascotId: 'bunny',
+              cuteMessage: "Stay healthy and take your vitamins! 💊",
+            ),
+          ];
+
     return Scaffold(
-      backgroundColor: AppColors.warmCream,
-      appBar: DonkeyTopBar(
-        title: 'DONKEY',
-        isRootHeader: true,
-        showNotificationBell: true,
-        hasUnreadNotifications: todayTasks.isNotEmpty && completedCount < totalCount,
-      ),
+      backgroundColor: const Color(0xFFFAF6F0),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.xs,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                '$greeting, $userName! $emoji',
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.warmBrown,
-                  height: 1.2,
-                ),
-              ),
-              const SizedBox(height: 2),
-              const Text(
-                'Ready for a wonderful day?',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.warmBrownLight,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _HeroMascotCard(
-                mascot: mascot,
-                onTap: onOpenCreateTask,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              DonkeySectionHeader(
-                title: 'UPCOMING REMINDERS',
-                actionLabel: onOpenSchedule != null ? 'See all' : null,
-                onAction: onOpenSchedule,
-              ),
-              const SizedBox(height: 12),
-              if (totalCount > 0) ...[
-                DonkeyProgressBar(
-                  progress: progress,
-                  completedCount: completedCount,
-                  totalCount: totalCount,
-                ),
-                const SizedBox(height: 16),
-              ],
-              if (todayTasks.isEmpty)
-                DonkeyEmptyState(
-                  title: 'No little reminders yet.',
-                  subtitle: "Tap + and we'll make your first one! 🌸",
-                  buttonText: 'Add First Reminder 🌸',
-                  onButtonPressed: onOpenCreateTask,
-                  showMascot: false,
-                )
-              else
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: todayTasks.length,
-                  separatorBuilder: (context2, index2) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final task = todayTasks[index];
-                    return TaskCard(
-                      task: task,
-                      onToggleComplete: () =>
-                          taskRepo.toggleTaskComplete(task.id),
-                    );
-                  },
-                ),
-              const SizedBox(height: 100),
-            ],
-          ),
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: onOpenCreateTask,
-        backgroundColor: AppColors.donkeyBlue,
-        elevation: 4,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
-      ),
-    );
-  }
-}
-
-// ─── Hero Mascot Card ────────────────────────────────────────────────────────
-
-class _HeroMascotCard extends StatelessWidget {
-  final MascotProfile mascot;
-  final VoidCallback? onTap;
-
-  const _HeroMascotCard({
-    required this.mascot,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    // Companion-aware hero quote
-    final heroQuote = _getHeroQuote(mascot.id);
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: const Color(0xFFF3EFE6),
-          borderRadius: BorderRadius.circular(AppRadius.r24),
-          border: Border.all(
-            color: AppColors.borderSoft,
-            width: 1.2,
-          ),
-          boxShadow: AppShadows.soft,
-        ),
-        clipBehavior: Clip.hardEdge,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 380;
-
-            if (isWide) {
-              return Padding(
-                padding: const EdgeInsets.all(18),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // Left Text Column
-                    Expanded(
-                      flex: 6,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: mascot.lightColor,
-                              borderRadius: BorderRadius.circular(AppRadius.pill),
-                            ),
-                            child: Text(
-                              '${mascot.name} says 💗',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: mascot.primaryColor,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            '"$heroQuote"',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.warmBrown,
-                              height: 1.35,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Your tiny friend is here. 🌸',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.warmBrownLight,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-
-                    // Right: Complete dashboard scene
-                    Expanded(
-                      flex: 6,
-                      child: SizedBox(
-                        height: 185,
-                        child: Image.asset(
-                          'assets/mascots/dashboard.png',
-                          fit: BoxFit.contain,
-                          alignment: Alignment.centerRight,
-                          semanticLabel: 'Donkey study room dashboard illustration',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            // Compact/Narrow phone layout
-            return Padding(
-              padding: const EdgeInsets.all(18),
+        child: Stack(
+          children: [
+            SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 90),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 5,
+                  // ── Top Header Bar (Mockup Screen #3) ──────────────────────
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        // Left: Hamburger Menu
+                        IconButton(
+                          icon: const Icon(Icons.menu_rounded, color: Color(0xFF5D3A1A), size: 28),
+                          onPressed: () {
+                            // Hamburger action / settings shortcut
+                          },
+                        ),
+
+                        // Center: DONKEY Branding
+                        Text(
+                          "DONKEY",
+                          style: GoogleFonts.fredoka(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                            color: const Color(0xFF5D3A1A),
+                          ),
+                        ),
+
+                        // Right: Notification Bell
+                        IconButton(
+                          icon: const Icon(Icons.notifications_none_rounded, color: Color(0xFF5D3A1A), size: 28),
+                          onPressed: () {},
+                        ),
+                      ],
                     ),
-                    decoration: BoxDecoration(
-                      color: mascot.lightColor,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+
+                  // ── Greeting Header ───────────────────────────────────────
+                  const SizedBox(height: 2),
+                  Text(
+                    "$greeting, $userName! $emoji",
+                    style: GoogleFonts.fredoka(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF3E2723),
                     ),
-                    child: Text(
-                      '${mascot.name} says 💗',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: mascot.primaryColor,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    "Ready for a wonderful day?",
+                    style: GoogleFonts.quicksand(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF795548),
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  // ── Hero Study Room Dashboard Illustration ─────────────────
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: SizedBox(
+                      height: 240,
+                      width: double.infinity,
+                      child: Image.asset(
+                        'assets/mascots/dashboard.png',
+                        fit: BoxFit.contain,
+                        semanticLabel: 'Donkey study room illustration',
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    '"$heroQuote"',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.warmBrown,
-                      height: 1.35,
-                    ),
-                  ),
+
                   const SizedBox(height: 12),
-                  SizedBox(
-                    height: 180,
-                    width: double.infinity,
-                    child: Image.asset(
-                      'assets/mascots/dashboard.png',
-                      fit: BoxFit.contain,
-                      semanticLabel: 'Donkey study room dashboard illustration',
+
+                  // ── Upcoming Reminders Card (Mockup Screen #3) ──────────────
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(AppRadius.r24),
+                      border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0x0A4A3728),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Card Header: "Upcoming Reminders" + "See all"
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                "Upcoming Reminders",
+                                style: GoogleFonts.fredoka(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF3E2723),
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: onOpenSchedule,
+                                child: Text(
+                                  "See all",
+                                  style: GoogleFonts.quicksand(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF2563EB),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const Divider(color: Color(0xFFF0EAE4), height: 1),
+
+                        // Reminder Items List
+                        ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          padding: EdgeInsets.zero,
+                          itemCount: displayTasks.take(3).length,
+                          separatorBuilder: (ctx, idx) => const Divider(
+                            color: Color(0xFFF0EAE4),
+                            height: 1,
+                            indent: 16,
+                            endIndent: 16,
+                          ),
+                          itemBuilder: (context, index) {
+                            final task = displayTasks[index];
+                            final mascot = MascotRegistry.getById(task.mascotId);
+
+                            return ListTile(
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                              leading: CircleAvatar(
+                                radius: 20,
+                                backgroundColor: mascot.lightColor,
+                                child: Image.asset(
+                                  mascot.assetForState('idle'),
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (ctx, err, st) => Image.asset(mascot.avatarAssetPath),
+                                ),
+                              ),
+                              title: Text(
+                                task.title,
+                                style: GoogleFonts.fredoka(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: task.isCompleted ? AppColors.warmBrownSubtle : const Color(0xFF3E2723),
+                                  decoration: task.isCompleted ? TextDecoration.lineThrough : null,
+                                ),
+                              ),
+                              subtitle: Text(
+                                task.time,
+                                style: GoogleFonts.quicksand(
+                                  fontSize: 12,
+                                  color: const Color(0xFF795548),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              onTap: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => ReminderArrivedScreen(
+                                      task: task,
+                                      userName: userName,
+                                      onDone: () {
+                                        if (liveTasks.isNotEmpty) {
+                                          taskRepo.toggleTaskComplete(task.id);
+                                        }
+                                      },
+                                      onSnooze: () {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(content: Text("${task.title} snoozed for 10 minutes ⏳")),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 6),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Your tiny friend is here. 🌸',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.warmBrownLight,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+
+                  const SizedBox(height: 30),
                 ],
               ),
-            );
-          },
+            ),
+
+            // ── Floating Action Button (+) matching Mockup ──────────────────
+            Positioned(
+              right: 28,
+              bottom: 24,
+              child: GestureDetector(
+                onTap: onOpenCreateTask,
+                child: Container(
+                  width: 54,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2563EB),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0x402563EB),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.add_rounded,
+                    color: Colors.white,
+                    size: 30,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
-  }
-
-  String _getHeroQuote(String mascotId) {
-    switch (mascotId) {
-      case 'mimi':
-        return 'Stay curious, stay clever!\nOne task at a time. 📚';
-      case 'mochi':
-        return 'Take it slow and steady.\nYou\'re doing amazing! 🍵';
-      case 'bunny':
-        return 'Breathe in. Breathe out.\nYou\'ve got this! 🌿';
-      case 'panda':
-        return 'Rest when you need to.\nProgress is progress! 🐼';
-      case 'puppy':
-        return 'Let\'s go! Every step counts.\nYou\'re unstoppable! 🏃';
-      case 'donkey':
-      default:
-        return 'One little step at a time.\nConquering today with you! 🫏';
-    }
   }
 }
