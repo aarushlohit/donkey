@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
-import 'package:donkey/features/mascots/data/mascot_registry.dart';
-import 'package:donkey/shared/widgets/donkey_top_bar.dart';
-import 'package:donkey/shared/widgets/donkey_badge.dart';
+import 'package:donkey/features/auth/data/auth_repository.dart';
+import 'package:donkey/features/achievements/presentation/screens/achievements_screen.dart';
 
 class DonkeyRoomScreen extends StatefulWidget {
   const DonkeyRoomScreen({super.key});
@@ -12,35 +14,89 @@ class DonkeyRoomScreen extends StatefulWidget {
 }
 
 class _DonkeyRoomScreenState extends State<DonkeyRoomScreen> {
-  String _activeMascotId = 'donkey';
-  String _activeState = 'idle';
+  int _activeNavIndex = 1; // Default to Friends
+  String _activeSpeechBubble = "Welcome to our cozy Donkey Room! 🌸";
 
-  final List<Map<String, String>> _moods = [
-    {"label": "Idle 🌸", "state": "idle"},
-    {"label": "Study 📚", "state": "study"},
-    {"label": "Food 🍲", "state": "lunch"},
-    {"label": "Sleep 🌙", "state": "sleep"},
-    {"label": "Celebrate 🎉", "state": "celebration"},
-  ];
+  void _tapCompanion(String name, String quote) {
+    setState(() {
+      _activeSpeechBubble = quote;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final mascot = MascotRegistry.getById(_activeMascotId);
+    final auth = context.watch<AuthRepository>();
+    final user = auth.currentUser;
+    final xp = user?.xp ?? 420;
+    final hearts = user?.hearts ?? 5;
 
     return Scaffold(
-      backgroundColor: AppColors.warmCream,
-      appBar: DonkeyTopBar(
-        title: "Donkey Room",
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.warmBrown),
-          onPressed: () => Navigator.of(context).pop(),
+      backgroundColor: const Color(0xFFFDFBF7),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: GestureDetector(
+          onTap: () => Navigator.of(context).pop(),
+          child: Container(
+            margin: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFE8DFD8)),
+            ),
+            child: const Icon(Icons.arrow_back_rounded, color: Color(0xFF5D3A1A), size: 18),
+          ),
         ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 12),
-            child: DonkeyBadge(
-              text: "420 💗",
-              type: DonkeyBadgeType.primary,
+        actions: [
+          // Hearts Badge
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              border: Border.all(color: const Color(0xFFE8DFD8)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text("💗", style: TextStyle(fontSize: 14)),
+                const SizedBox(width: 4),
+                Text(
+                  "$hearts",
+                  style: GoogleFonts.fredoka(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF3E2723),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          // XP / Coins Badge
+          Container(
+            margin: const EdgeInsets.only(right: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              border: Border.all(color: const Color(0xFFE8DFD8)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text("🪙", style: TextStyle(fontSize: 14)),
+                const SizedBox(width: 4),
+                Text(
+                  "$xp",
+                  style: GoogleFonts.fredoka(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF3E2723),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -48,78 +104,118 @@ class _DonkeyRoomScreenState extends State<DonkeyRoomScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Cozy Room Scene Viewport
+            // Speech Bubble from Active Companion
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(AppRadius.r20),
+                border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0x0A4A3728),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  const Text("💬", style: TextStyle(fontSize: 16)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _activeSpeechBubble,
+                      style: GoogleFonts.quicksand(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF5D3A1A),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ).animate().fadeIn(duration: 400.ms),
+
+            // Cozy Room Viewport (Mockup Screen #16)
             Expanded(
               child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                margin: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Color(0xFFFFF7EA),
-                      Color(0xFFFBF2DC),
-                    ],
-                  ),
                   borderRadius: BorderRadius.circular(AppRadius.r28),
-                  border: Border.all(color: AppColors.borderSoft, width: 1.5),
-                  boxShadow: AppShadows.soft,
+                  border: Border.all(color: const Color(0xFFE8DFD8), width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0x104A3728),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
                 ),
+                clipBehavior: Clip.antiAlias,
                 child: Stack(
-                  alignment: Alignment.center,
+                  fit: StackFit.expand,
                   children: [
-                    // Cozy Room window
-                    Positioned(
-                      top: 24,
-                      left: 24,
-                      child: Container(
-                        width: 70,
-                        height: 85,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEBF6FF),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.borderSoft, width: 2),
-                        ),
-                        child: const Icon(Icons.wb_sunny_outlined, color: AppColors.warning, size: 28),
-                      ),
+                    // Cozy Room Backdrop Illustration
+                    Image.asset(
+                      'assets/mascots/dashboard.png',
+                      fit: BoxFit.cover,
                     ),
 
-                    // Speech bubble from active friend
+                    // Interactive Companions in Room
+                    // 1. Puppy in Foreground
                     Positioned(
-                      top: 40,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                          border: Border.all(color: AppColors.borderSoft, width: 1.2),
-                          boxShadow: AppShadows.soft,
-                        ),
-                        child: Text(
-                          "Welcome to my cozy space! ✨",
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: mascot.primaryColor,
-                          ),
+                      bottom: 20,
+                      left: 120,
+                      child: GestureDetector(
+                        onTap: () => _tapCompanion("Puppy", "Woof! Let's go for a walk and stay energetic! 🐕"),
+                        child: SizedBox(
+                          width: 85,
+                          height: 85,
+                          child: Image.asset('assets/characters/puppy/puppy_happy.png', fit: BoxFit.contain),
                         ),
                       ),
                     ),
 
-                    // Large Center Active Mascot
+                    // 2. Bunny in Center
+                    Positioned(
+                      bottom: 80,
+                      right: 110,
+                      child: GestureDetector(
+                        onTap: () => _tapCompanion("Bunny", "Stay healthy! Did you drink some water? 🐰💧"),
+                        child: SizedBox(
+                          width: 75,
+                          height: 75,
+                          child: Image.asset('assets/characters/bunny/bunny_happy.png', fit: BoxFit.contain),
+                        ),
+                      ),
+                    ),
+
+                    // 3. Sleeping Panda on the left rug
                     Positioned(
                       bottom: 40,
-                      child: SizedBox(
-                        width: 170,
-                        height: 170,
-                        child: Image.asset(
-                          mascot.assetForState(_activeState),
-                          fit: BoxFit.contain,
-                          semanticLabel: '${mascot.name} in room',
-                          errorBuilder: (context, error, stackTrace) => Image.asset(
-                            mascot.assetForState('idle'),
-                            fit: BoxFit.contain,
-                          ),
+                      left: 10,
+                      child: GestureDetector(
+                        onTap: () => _tapCompanion("Panda", "Zzz... 10 more minutes of nap time... 🐼💤"),
+                        child: SizedBox(
+                          width: 80,
+                          height: 80,
+                          child: Image.asset('assets/characters/panda/panda_sleep.png', fit: BoxFit.contain),
+                        ),
+                      ),
+                    ),
+
+                    // 4. Mochi Teddy
+                    Positioned(
+                      bottom: 50,
+                      left: 70,
+                      child: GestureDetector(
+                        onTap: () => _tapCompanion("Mochi", "Yum! Don't forget your healthy meal! 🧸🍲"),
+                        child: SizedBox(
+                          width: 70,
+                          height: 70,
+                          child: Image.asset('assets/characters/mochi/mochi_lunch.png', fit: BoxFit.contain),
                         ),
                       ),
                     ),
@@ -128,75 +224,53 @@ class _DonkeyRoomScreenState extends State<DonkeyRoomScreen> {
               ),
             ),
 
-            // Companion Picker Row
+            // Donkey Room Bottom Navigation (Decor / Friends / Achievements / Shop)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(AppRadius.r24),
+                border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: MascotRegistry.allMascots.map((m) {
-                  final isSel = m.id == _activeMascotId;
-                  return GestureDetector(
-                    onTap: () => setState(() => _activeMascotId = m.id),
-                    child: AnimatedContainer(
-                      duration: AppAnimations.fast,
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isSel ? m.lightColor : Colors.transparent,
-                        border: Border.all(
-                          color: isSel ? m.primaryColor : Colors.transparent,
-                          width: 2,
-                        ),
-                      ),
-                      child: CircleAvatar(
-                        radius: 22,
-                        backgroundColor: m.primaryColor.withValues(alpha: 0.12),
-                        child: Image.asset(m.assetForState('idle'), fit: BoxFit.contain),
-                      ),
-                    ),
-                  );
-                }).toList(),
+                children: [
+                  _RoomNavBtn(
+                    icon: "🪴",
+                    label: "Decor",
+                    isSelected: _activeNavIndex == 0,
+                    onTap: () => setState(() => _activeNavIndex = 0),
+                  ),
+                  _RoomNavBtn(
+                    icon: "🐾",
+                    label: "Friends",
+                    isSelected: _activeNavIndex == 1,
+                    onTap: () => setState(() => _activeNavIndex = 1),
+                  ),
+                  _RoomNavBtn(
+                    icon: "🏆",
+                    label: "Achievements",
+                    isSelected: _activeNavIndex == 2,
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const AchievementsScreen()),
+                      );
+                    },
+                  ),
+                  _RoomNavBtn(
+                    icon: "🛍️",
+                    label: "Shop",
+                    isSelected: _activeNavIndex == 3,
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text("Donkey Shop opening soon with cute room decor! 🌸")),
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
-
-            // Mood / Activity Pills
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: _moods.map((m) {
-                    final isSel = m["state"] == _activeState;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: GestureDetector(
-                        onTap: () => setState(() => _activeState = m["state"]!),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: isSel ? AppColors.donkeyBlueLight : AppColors.cardSurface,
-                            borderRadius: BorderRadius.circular(AppRadius.pill),
-                            border: Border.all(
-                              color: isSel ? AppColors.donkeyBlue : AppColors.borderSoft,
-                              width: 1.2,
-                            ),
-                          ),
-                          child: Text(
-                            m["label"]!,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
-                              color: isSel ? AppColors.donkeyBlue : AppColors.warmBrown,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
           ],
         ),
       ),
@@ -204,3 +278,38 @@ class _DonkeyRoomScreenState extends State<DonkeyRoomScreen> {
   }
 }
 
+class _RoomNavBtn extends StatelessWidget {
+  final String icon;
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _RoomNavBtn({
+    required this.icon,
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(icon, style: const TextStyle(fontSize: 20)),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: GoogleFonts.quicksand(
+              fontSize: 11,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+              color: isSelected ? AppColors.donkeyBlue : const Color(0xFF795548),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

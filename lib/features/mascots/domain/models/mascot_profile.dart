@@ -25,6 +25,7 @@ class MascotProfile {
   });
 
   String get name => displayName;
+  String get description => personality;
   String get tagline => subtitle;
   String get personalityDescription => personality;
   Color get secondaryColor => primaryColor;

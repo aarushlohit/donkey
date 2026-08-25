@@ -74,6 +74,7 @@ class TaskModel {
     return base;
   }
 
+  DateTime get dueDate => date;
   String get ownerId => createdBy ?? 'user';
   DateTime get scheduledTime => date;
   DateTime get scheduledAt => date;

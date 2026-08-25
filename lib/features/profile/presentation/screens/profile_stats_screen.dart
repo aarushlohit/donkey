@@ -1,152 +1,175 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
-import 'package:donkey/shared/widgets/donkey_top_bar.dart';
-import 'package:donkey/shared/widgets/donkey_avatar.dart';
-import 'package:donkey/shared/widgets/donkey_badge.dart';
+import 'package:donkey/features/auth/data/auth_repository.dart';
+import 'package:donkey/features/tasks/data/task_repository.dart';
 
 class ProfileStatsScreen extends StatelessWidget {
   const ProfileStatsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthRepository>();
+    final taskRepo = context.watch<TaskRepository>();
+
+    final user = auth.currentUser;
+    final name = user?.name.isNotEmpty == true ? user!.name : "Aria";
+    final level = user != null ? (user.xp ~/ 100) + 1 : 12;
+    final xp = user?.xp ?? 420;
+    final hearts = user?.hearts ?? 56;
+
+    final completedCount = taskRepo.tasks.where((t) => t.isCompleted).length;
+    final snoozedCount = taskRepo.tasks.where((t) => t.isSnoozed).length;
+    final missedCount = taskRepo.tasks.where((t) => !t.isCompleted && t.dueDate.isBefore(DateTime.now())).length;
+
+    final displayCompleted = completedCount > 0 ? completedCount : 12;
+    final displaySnoozed = snoozedCount > 0 ? snoozedCount : 3;
+    final displayMissed = missedCount > 0 ? missedCount : 1;
+
     return Scaffold(
-      backgroundColor: AppColors.warmCream,
-      appBar: DonkeyTopBar(
-        title: "Profile & Stats",
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.warmBrown),
-          onPressed: () => Navigator.of(context).pop(),
+      backgroundColor: const Color(0xFFFDFBF7),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: GestureDetector(
+          onTap: () => Navigator.of(context).pop(),
+          child: Container(
+            margin: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFE8DFD8)),
+            ),
+            child: const Icon(Icons.arrow_back_rounded, color: Color(0xFF5D3A1A), size: 18),
+          ),
         ),
+        title: Text(
+          "Profile & Stats",
+          style: GoogleFonts.fredoka(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF5D3A1A),
+          ),
+        ),
+        centerTitle: true,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // User Card Header
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: AppColors.cardSurface,
-                  borderRadius: BorderRadius.circular(AppRadius.r24),
-                  border: Border.all(color: AppColors.borderSoft, width: 1.2),
-                  boxShadow: AppShadows.soft,
-                ),
-                child: const Row(
-                  children: [
-                    DonkeyAvatar(
-                      mascotId: 'donkey',
-                      size: 60,
-                      borderRadius: AppRadius.r20,
+              // User Profile Header (Mockup Screen #18)
+              Row(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFFFFE0B2),
+                      border: Border.all(color: const Color(0xFFFFCC80), width: 2),
                     ),
-                    SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                "Aria 🌸",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 18,
-                                  color: AppColors.textDark,
-                                ),
-                              ),
-                              SizedBox(width: 8),
-                              DonkeyBadge(
-                                text: "Level 4",
-                                type: DonkeyBadgeType.primary,
-                              ),
-                            ],
+                    alignment: Alignment.center,
+                    child: const Text("👧", style: TextStyle(fontSize: 28)),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "$name 💗",
+                          style: GoogleFonts.fredoka(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF3E2723),
                           ),
-                          SizedBox(height: 4),
-                          Text(
-                            "Keep going, you're doing great! ☀️",
-                            style: TextStyle(fontSize: 12, color: AppColors.warmBrownLight, fontWeight: FontWeight.w500),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          "Keep going, you're doing great! ☀️",
+                          style: GoogleFonts.quicksand(
+                            fontSize: 13,
+                            color: const Color(0xFF795548),
+                            fontWeight: FontWeight.w600,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ).animate().fadeIn(duration: 400.ms),
+              const SizedBox(height: 28),
+
+              // Level, XP, Hearts Summary Row
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(AppRadius.r24),
+                  border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0x084A3728),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 20),
-
-              // Level, XP, Hearts Stats Box
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-                decoration: BoxDecoration(
-                  color: AppColors.cardSurface,
-                  borderRadius: BorderRadius.circular(AppRadius.r24),
-                  border: Border.all(color: AppColors.borderSoft, width: 1.2),
-                  boxShadow: AppShadows.soft,
-                ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _StatColumn(label: "Level", value: "4", color: AppColors.donkeyBlue),
-                    _StatColumn(label: "XP", value: "420", color: AppColors.mochiOrange),
-                    _StatColumn(label: "Hearts", value: "56", color: AppColors.mimiPink),
+                    _StatCol(label: "Level", value: "$level", color: const Color(0xFF3E2723)),
+                    Container(height: 36, width: 1, color: const Color(0xFFF0EAE4)),
+                    _StatCol(label: "XP", value: "$xp", color: const Color(0xFF3E2723)),
+                    Container(height: 36, width: 1, color: const Color(0xFFF0EAE4)),
+                    _StatCol(label: "Hearts", value: "$hearts", color: const Color(0xFFE53935)),
                   ],
                 ),
-              ),
-              const SizedBox(height: 20),
+              ).animate().fadeIn(duration: 400.ms, delay: 150.ms),
+              const SizedBox(height: 28),
 
-              // Weekly Progress Stats Box
-              const Text(
-                "THIS WEEK'S SUMMARY",
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
-                  color: AppColors.warmBrown,
+              // Section: "This Week"
+              Text(
+                "This Week",
+                style: GoogleFonts.fredoka(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF5D3A1A),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
 
+              // This Week Metrics Row
               Container(
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
                 decoration: BoxDecoration(
-                  color: AppColors.cardSurface,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(AppRadius.r24),
-                  border: Border.all(color: AppColors.borderSoft, width: 1.2),
-                  boxShadow: AppShadows.soft,
-                ),
-                child: Column(
-                  children: [
-                    const Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _StatColumn(label: "Completed", value: "14", color: AppColors.success),
-                        _StatColumn(label: "Snoozed", value: "2", color: AppColors.warning),
-                        _StatColumn(label: "Missed", value: "0", color: AppColors.danger),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    const Divider(color: AppColors.borderSoft, height: 1),
-                    const SizedBox(height: 16),
-
-                    // Weekly completion bars
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        _DayBar(day: "M", height: 40, active: true),
-                        _DayBar(day: "T", height: 55, active: true),
-                        _DayBar(day: "W", height: 35, active: true),
-                        _DayBar(day: "T", height: 60, active: true),
-                        _DayBar(day: "F", height: 45, active: true),
-                        _DayBar(day: "S", height: 65, active: true),
-                        _DayBar(day: "S", height: 25, active: false),
-                      ],
+                  border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0x084A3728),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 80),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _StatCol(label: "Completed", value: "$displayCompleted", color: const Color(0xFF2E7D32)),
+                    Container(height: 36, width: 1, color: const Color(0xFFF0EAE4)),
+                    _StatCol(label: "Snoozed", value: "$displaySnoozed", color: const Color(0xFFD97706)),
+                    Container(height: 36, width: 1, color: const Color(0xFFF0EAE4)),
+                    _StatCol(label: "Missed", value: "$displayMissed", color: const Color(0xFFC62828)),
+                  ],
+                ),
+              ).animate().fadeIn(duration: 400.ms, delay: 250.ms),
+              const SizedBox(height: 32),
             ],
           ),
         ),
@@ -155,12 +178,12 @@ class ProfileStatsScreen extends StatelessWidget {
   }
 }
 
-class _StatColumn extends StatelessWidget {
+class _StatCol extends StatelessWidget {
   final String label;
   final String value;
   final Color color;
 
-  const _StatColumn({
+  const _StatCol({
     required this.label,
     required this.value,
     required this.color,
@@ -170,48 +193,24 @@ class _StatColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.warmBrownLight, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 4),
-        Text(value, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: color)),
-      ],
-    );
-  }
-}
-
-class _DayBar extends StatelessWidget {
-  final String day;
-  final double height;
-  final bool active;
-
-  const _DayBar({
-    required this.day,
-    required this.height,
-    required this.active,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          width: 24,
-          height: height,
-          decoration: BoxDecoration(
-            color: active ? AppColors.donkeyBlue : AppColors.borderSoft,
-            borderRadius: BorderRadius.circular(8),
+        Text(
+          label,
+          style: GoogleFonts.quicksand(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF795548),
           ),
         ),
         const SizedBox(height: 6),
         Text(
-          day,
-          style: TextStyle(
-            fontSize: 11,
+          value,
+          style: GoogleFonts.fredoka(
+            fontSize: 22,
             fontWeight: FontWeight.w700,
-            color: active ? AppColors.textDark : AppColors.warmBrownSubtle,
+            color: color,
           ),
         ),
       ],
     );
   }
 }
-

@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/mascots/data/mascot_registry.dart';
+import 'package:donkey/features/mascots/domain/models/mascot_profile.dart';
 import 'package:donkey/shared/widgets/donkey_button.dart';
-import 'package:donkey/shared/widgets/donkey_companion_card.dart';
 
 class CompanionSelectorSheet extends StatefulWidget {
-  final String selectedMascotId;
+  final String? selectedMascotId;
+  final String? currentMascotId;
+  final ValueChanged<MascotProfile>? onCompanionSelected;
 
   const CompanionSelectorSheet({
     super.key,
-    required this.selectedMascotId,
+    this.selectedMascotId,
+    this.currentMascotId,
+    this.onCompanionSelected,
   });
 
   @override
@@ -22,7 +27,7 @@ class _CompanionSelectorSheetState extends State<CompanionSelectorSheet> {
   @override
   void initState() {
     super.initState();
-    _currentSelectedId = widget.selectedMascotId;
+    _currentSelectedId = widget.selectedMascotId ?? widget.currentMascotId ?? 'mimi';
   }
 
   @override
@@ -32,7 +37,7 @@ class _CompanionSelectorSheetState extends State<CompanionSelectorSheet> {
 
     return Container(
       decoration: const BoxDecoration(
-        color: AppColors.warmCream,
+        color: Color(0xFFFDFBF7),
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -43,37 +48,43 @@ class _CompanionSelectorSheetState extends State<CompanionSelectorSheet> {
           // Drag handle
           Center(
             child: Container(
-              width: 40,
+              width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.borderSoft,
+                color: const Color(0xFFE8DFD8),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
           const SizedBox(height: 12),
 
-          // Header row with close button
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                "Choose Companion",
-                style: TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 20,
-                  color: AppColors.warmBrown,
+          // Header
+          Center(
+            child: Column(
+              children: [
+                Text(
+                  "Choose your friend",
+                  style: GoogleFonts.fredoka(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 20,
+                    color: const Color(0xFF5D3A1A),
+                  ),
                 ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close_rounded, color: AppColors.warmBrown, size: 22),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
+                const SizedBox(height: 2),
+                Text(
+                  "They will remind you in their own cute way 💙",
+                  style: GoogleFonts.quicksand(
+                    fontSize: 13,
+                    color: const Color(0xFF795548),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
 
-          // List of companion options
+          // List of companion options (Mockup Screen #5)
           Flexible(
             child: SingleChildScrollView(
               child: ListView.separated(
@@ -85,19 +96,102 @@ class _CompanionSelectorSheetState extends State<CompanionSelectorSheet> {
                   final mascot = mascots[index];
                   final isSelected = mascot.id == _currentSelectedId;
 
-                  return DonkeyCompanionCard(
-                    mascot: mascot,
-                    isSelected: isSelected,
-                    showRadio: true,
+                  return GestureDetector(
                     onTap: () {
-                      setState(() {
-                        _currentSelectedId = mascot.id;
-                      });
+                      setState(() => _currentSelectedId = mascot.id);
+                      widget.onCompanionSelected?.call(mascot);
                     },
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
+                        borderRadius: BorderRadius.circular(AppRadius.r20),
+                        border: Border.all(
+                          color: isSelected ? AppColors.donkeyBlue : const Color(0xFFE8DFD8),
+                          width: isSelected ? 1.5 : 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0x064A3728),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 20,
+                            backgroundColor: mascot.lightColor,
+                            child: Image.asset(mascot.assetForState('idle'), fit: BoxFit.contain),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "${mascot.name} — ${mascot.personality.split(' ').first}",
+                                  style: GoogleFonts.fredoka(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF3E2723),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  mascot.description,
+                                  style: GoogleFonts.quicksand(
+                                    fontSize: 12,
+                                    color: const Color(0xFF795548),
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: isSelected ? AppColors.donkeyBlue : Colors.transparent,
+                              border: Border.all(
+                                color: isSelected ? AppColors.donkeyBlue : const Color(0xFFBDBDBD),
+                                width: 2,
+                              ),
+                            ),
+                            child: isSelected
+                                ? const Center(
+                                    child: Icon(Icons.circle, color: Colors.white, size: 8),
+                                  )
+                                : null,
+                          ),
+                        ],
+                      ),
+                    ),
                   );
                 },
               ),
             ),
+          ),
+          const SizedBox(height: 12),
+
+          // Auto-selected indicator footer
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text("✨", style: TextStyle(fontSize: 14)),
+              const SizedBox(width: 6),
+              Text(
+                "Auto selected based on category",
+                style: GoogleFonts.quicksand(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFFD97706),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
 
@@ -105,7 +199,10 @@ class _CompanionSelectorSheetState extends State<CompanionSelectorSheet> {
           DonkeyButton(
             text: "Select ${selectedMascot.name}",
             height: 52,
-            onPressed: () => Navigator.of(context).pop(_currentSelectedId),
+            onPressed: () {
+              widget.onCompanionSelected?.call(selectedMascot);
+              Navigator.of(context).pop(_currentSelectedId);
+            },
           ),
           const SizedBox(height: 8),
         ],
@@ -113,4 +210,3 @@ class _CompanionSelectorSheetState extends State<CompanionSelectorSheet> {
     );
   }
 }
-

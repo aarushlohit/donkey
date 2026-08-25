@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/mascots/data/mascot_registry.dart';
-import 'package:donkey/shared/widgets/donkey_top_bar.dart';
+import 'package:donkey/features/mascots/presentation/screens/companion_selector_sheet.dart';
 import 'package:donkey/shared/widgets/donkey_button.dart';
-import 'package:donkey/shared/widgets/donkey_avatar.dart';
 
 class SendRemoteReminderScreen extends StatefulWidget {
   final String recipientName;
@@ -19,191 +19,216 @@ class SendRemoteReminderScreen extends StatefulWidget {
 }
 
 class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
-  final _msgController = TextEditingController(text: "Hey! Don't forget your NPTEL assignment 🐱");
-  final _titleController = TextEditingController(text: "NPTEL Assignment");
+  final _msgController = TextEditingController(text: "Hey! Don't forget your NPTEL assignment! 📚");
+  String _selectedPreset = "NPTEL";
   String _selectedMascotId = "mimi";
+  DateTime _selectedDate = DateTime.now();
+  TimeOfDay _selectedTime = const TimeOfDay(hour: 18, minute: 0);
+  String _repeatRule = "Every week";
 
   final List<Map<String, String>> _presets = [
-    {"label": "📚 Study", "title": "NPTEL Assignment", "mascot": "mimi"},
-    {"label": "🍲 Food", "title": "Lunch Time", "mascot": "mochi"},
-    {"label": "💊 Health", "title": "Health & vitamins", "mascot": "bunny"},
-    {"label": "🌙 Sleep", "title": "Sleep & rest", "mascot": "panda"},
-    {"label": "🏃 Workout", "title": "Workout session", "mascot": "puppy"},
-    {"label": "✨ Other", "title": "Custom task", "mascot": "donkey"},
+    {"label": "NPTEL", "icon": "📚", "msg": "Hey! Don't forget your NPTEL assignment! 📚", "mascot": "mimi"},
+    {"label": "Lunch", "icon": "🍲", "msg": "Time for a healthy lunch break! 🍲", "mascot": "mochi"},
+    {"label": "Health", "icon": "💊", "msg": "Remember to take your vitamins and water! 💊", "mascot": "bunny"},
+    {"label": "Night", "icon": "🌙", "msg": "Time to wind down for a cozy night! 🌙", "mascot": "panda"},
+    {"label": "Workout", "icon": "🏃", "msg": "Let's go for a quick stretch and workout! 🏃", "mascot": "puppy"},
+    {"label": "Custom", "icon": "✨", "msg": "A little cheer for you today! 💗", "mascot": "donkey"},
   ];
 
-  DateTime _selectedDate = DateTime.now();
-  TimeOfDay _selectedTime = const TimeOfDay(hour: 20, minute: 0);
+  final List<String> _repeatOptions = [
+    "Once",
+    "Every day",
+    "Every week",
+    "Weekdays",
+    "Monthly",
+  ];
 
   @override
   void dispose() {
     _msgController.dispose();
-    _titleController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final mascot = MascotRegistry.getById(_selectedMascotId);
+
     return Scaffold(
-      backgroundColor: AppColors.warmCream,
-      appBar: DonkeyTopBar(
-        title: "Send Reminder",
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.warmBrown),
-          onPressed: () => Navigator.of(context).pop(),
+      backgroundColor: const Color(0xFFFDFBF7),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: GestureDetector(
+          onTap: () => Navigator.of(context).pop(),
+          child: Container(
+            margin: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFE8DFD8)),
+            ),
+            child: const Icon(Icons.arrow_back_rounded, color: Color(0xFF5D3A1A), size: 18),
+          ),
         ),
+        title: Text(
+          "Send Reminder",
+          style: GoogleFonts.fredoka(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF5D3A1A),
+          ),
+        ),
+        centerTitle: true,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // To Recipient Card
+              // To Recipient Selector Row
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 decoration: BoxDecoration(
-                  color: AppColors.cardSurface,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(AppRadius.r20),
-                  border: Border.all(color: AppColors.borderSoft, width: 1.2),
-                  boxShadow: AppShadows.soft,
+                  border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
                 ),
                 child: Row(
                   children: [
-                    const DonkeyAvatar(mascotId: 'mimi', size: 40),
-                    const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          "Sending reminder to",
-                          style: TextStyle(fontSize: 11, color: AppColors.warmBrownLight, fontWeight: FontWeight.w600),
-                        ),
-                        Text(
-                          "${widget.recipientName} 🌸",
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.textDark),
-                        ),
-                      ],
+                    Text(
+                      "To",
+                      style: GoogleFonts.quicksand(
+                        fontSize: 13,
+                        color: const Color(0xFF795548),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
+                    const SizedBox(width: 12),
+                    Text(
+                      "${widget.recipientName} 💗",
+                      style: GoogleFonts.fredoka(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF3E2723),
+                      ),
+                    ),
+                    const Spacer(),
+                    const Icon(Icons.chevron_right_rounded, color: Color(0xFF795548)),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
 
               // Quick Actions
-              const Text(
-                "QUICK PRESETS",
-                style: TextStyle(
+              Text(
+                "QUICK ACTIONS",
+                style: GoogleFonts.fredoka(
                   fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 1.1,
-                  color: AppColors.warmBrown,
+                  color: const Color(0xFF5D3A1A),
                 ),
               ),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _presets.map((p) {
-                  final isSel = _titleController.text == p["title"];
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _titleController.text = p["title"]!;
-                        _selectedMascotId = p["mascot"]!;
-                      });
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: isSel ? AppColors.donkeyBlueLight : AppColors.cardSurface,
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                        border: Border.all(
-                          color: isSel ? AppColors.donkeyBlue : AppColors.borderSoft,
-                          width: 1.2,
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: _presets.map((p) {
+                    final isSel = _selectedPreset == p["label"];
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _selectedPreset = p["label"]!;
+                            _msgController.text = p["msg"]!;
+                            _selectedMascotId = p["mascot"]!;
+                          });
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: isSel ? AppColors.donkeyBlueLight : Colors.white,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            border: Border.all(
+                              color: isSel ? AppColors.donkeyBlue : const Color(0xFFE8DFD8),
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(p["icon"]!, style: const TextStyle(fontSize: 14)),
+                              const SizedBox(width: 6),
+                              Text(
+                                p["label"]!,
+                                style: GoogleFonts.quicksand(
+                                  fontSize: 13,
+                                  fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
+                                  color: isSel ? AppColors.donkeyBlue : const Color(0xFF5D3A1A),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      child: Text(
-                        p["label"]!,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
-                          color: isSel ? AppColors.donkeyBlue : AppColors.warmBrown,
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
+                    );
+                  }).toList(),
+                ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
 
-              // Reminder Title
-              const Text(
-                "REMINDER TITLE",
-                style: TextStyle(
+              // Message Input
+              Text(
+                "MESSAGE",
+                style: GoogleFonts.fredoka(
                   fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 1.1,
-                  color: AppColors.warmBrown,
+                  color: const Color(0xFF5D3A1A),
                 ),
               ),
               const SizedBox(height: 6),
-              TextField(
-                controller: _titleController,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textDark),
-                decoration: InputDecoration(
-                  fillColor: AppColors.cardSurface,
-                  filled: true,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.r16),
-                    borderSide: const BorderSide(color: AppColors.borderSoft, width: 1.2),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(AppRadius.r20),
+                  border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                ),
+                child: TextField(
+                  controller: _msgController,
+                  maxLines: 3,
+                  style: GoogleFonts.quicksand(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF3E2723),
+                  ),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.all(16),
                   ),
                 ),
               ),
               const SizedBox(height: 18),
 
-              // Cute Message
-              const Text(
-                "CHEER MESSAGE",
-                style: TextStyle(
+              // When: Date & Time Row
+              Text(
+                "WHEN",
+                style: GoogleFonts.fredoka(
                   fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 1.1,
-                  color: AppColors.warmBrown,
+                  color: const Color(0xFF5D3A1A),
                 ),
               ),
               const SizedBox(height: 6),
-              TextField(
-                controller: _msgController,
-                maxLines: 2,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textDark),
-                decoration: InputDecoration(
-                  fillColor: AppColors.cardSurface,
-                  filled: true,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.r16),
-                    borderSide: const BorderSide(color: AppColors.borderSoft, width: 1.2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-
-              // Date & Time
-              const Text(
-                "SCHEDULE TIME",
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.1,
-                  color: AppColors.warmBrown,
-                ),
-              ),
-              const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () async {
+                    flex: 5,
+                    child: GestureDetector(
+                      onTap: () async {
                         final picked = await showDatePicker(
                           context: context,
                           initialDate: _selectedDate,
@@ -212,39 +237,54 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                         );
                         if (picked != null) setState(() => _selectedDate = picked);
                       },
-                      icon: const Icon(Icons.calendar_today_rounded, size: 16, color: AppColors.donkeyBlue),
-                      label: Text(
-                        DateFormat("dd MMM").format(_selectedDate),
-                        style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textDark),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: AppColors.cardSurface,
-                        side: const BorderSide(color: AppColors.borderSoft, width: 1.2),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r16)),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(AppRadius.r16),
+                          border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.calendar_today_rounded, size: 16, color: AppColors.donkeyBlue),
+                            const SizedBox(width: 8),
+                            Text(
+                              DateFormat("EEE, dd MMM yyyy").format(_selectedDate),
+                              style: GoogleFonts.quicksand(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF3E2723)),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () async {
+                    flex: 4,
+                    child: GestureDetector(
+                      onTap: () async {
                         final picked = await showTimePicker(
                           context: context,
                           initialTime: _selectedTime,
                         );
                         if (picked != null) setState(() => _selectedTime = picked);
                       },
-                      icon: const Icon(Icons.access_time_rounded, size: 16, color: AppColors.donkeyBlue),
-                      label: Text(
-                        _selectedTime.format(context),
-                        style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textDark),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: AppColors.cardSurface,
-                        side: const BorderSide(color: AppColors.borderSoft, width: 1.2),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r16)),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(AppRadius.r16),
+                          border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.access_time_rounded, size: 16, color: AppColors.donkeyBlue),
+                            const SizedBox(width: 8),
+                            Text(
+                              _selectedTime.format(context),
+                              style: GoogleFonts.quicksand(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF3E2723)),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -252,46 +292,117 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
               ),
               const SizedBox(height: 18),
 
-              // Companion row
-              const Text(
-                "DELIVERY COMPANION",
-                style: TextStyle(
+              // Repeat Dropdown
+              Text(
+                "REPEAT",
+                style: GoogleFonts.fredoka(
                   fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 1.1,
-                  color: AppColors.warmBrown,
+                  color: const Color(0xFF5D3A1A),
                 ),
               ),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: MascotRegistry.allMascots.map((m) {
-                  final isSel = m.id == _selectedMascotId;
-                  return GestureDetector(
-                    onTap: () => setState(() => _selectedMascotId = m.id),
-                    child: DonkeyAvatar(
-                      mascot: m,
-                      size: 46,
-                      customBorderColor: isSel ? m.primaryColor : Colors.transparent,
-                      borderRadius: AppRadius.r16,
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(AppRadius.r16),
+                  border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: _repeatRule,
+                    isExpanded: true,
+                    icon: const Icon(Icons.expand_more_rounded, color: Color(0xFF795548)),
+                    items: _repeatOptions.map((opt) {
+                      return DropdownMenuItem<String>(
+                        value: opt,
+                        child: Text(
+                          opt,
+                          style: GoogleFonts.quicksand(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF3E2723),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) setState(() => _repeatRule = val);
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              // Companion Selector Row
+              Text(
+                "COMPANION",
+                style: GoogleFonts.fredoka(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.1,
+                  color: const Color(0xFF5D3A1A),
+                ),
+              ),
+              const SizedBox(height: 6),
+              GestureDetector(
+                onTap: () {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (_) => CompanionSelectorSheet(
+                      currentMascotId: _selectedMascotId,
+                      onCompanionSelected: (m) => setState(() => _selectedMascotId = m.id),
                     ),
                   );
-                }).toList(),
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(AppRadius.r20),
+                    border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                  ),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 16,
+                        backgroundColor: mascot.lightColor,
+                        child: Image.asset(mascot.assetForState('idle'), fit: BoxFit.contain),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        "${mascot.name} — ${mascot.personality.split(' ').first}",
+                        style: GoogleFonts.fredoka(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF3E2723),
+                        ),
+                      ),
+                      const Spacer(),
+                      const Icon(Icons.chevron_right_rounded, color: Color(0xFF795548)),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 28),
 
-              // Send Button
+              // Send Reminder Button
               DonkeyButton(
-                text: "Send Reminder 🚀",
+                text: "Send Reminder",
                 height: 54,
+                fontSize: 16,
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text("Reminder sent to ${widget.recipientName}! 💗")),
+                    SnackBar(content: Text("Reminder sent to ${widget.recipientName}! 🚀💗")),
                   );
                   Navigator.of(context).pop();
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
             ],
           ),
         ),
@@ -299,4 +410,3 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
     );
   }
 }
-
