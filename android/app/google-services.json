@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "579037807644",
+    "project_id": "donkeymobileapp",
+    "storage_bucket": "donkeymobileapp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:579037807644:android:849c54b067ce3614e34bd9",
+        "android_client_info": {
+          "package_name": "com.example.donkey"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "579037807644-h2e2737h51ecmh95ib8lcp752s3kr1bv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyARsOOUoegHTymfE1M48EY4F0ekN7ZT9c8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "579037807644-h2e2737h51ecmh95ib8lcp752s3kr1bv.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
