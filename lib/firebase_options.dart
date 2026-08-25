@@ -25,23 +25,22 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyBrYPVvesvNuvGGez0c66JjsLZ-QRign_Q',
-    appId: '1:579037807644:web:45187487dfbf43fae34bd9',
-    messagingSenderId: '579037807644',
-    projectId: 'donkeymobileapp',
-    authDomain: 'donkeymobileapp.firebaseapp.com',
-    storageBucket: 'donkeymobileapp.firebasestorage.app',
-    measurementId: 'G-GGS4FW8FZK',
+    apiKey: 'AIzaSyCq_cHr9Og3HlbiYDJNvnIElyuu3LuBW0I',
+    appId: '1:77587363844:web:2f36efd825d659616edd51',
+    messagingSenderId: '77587363844',
+    projectId: 'donkeyappformirsha',
+    authDomain: 'donkeyappformirsha.firebaseapp.com',
+    storageBucket: 'donkeyappformirsha.firebasestorage.app',
+    measurementId: 'G-H89FSX6RZX',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyARsOOUoegHTymfE1M48EY4F0ekN7ZT9c8',
-    appId: '1:579037807644:android:849c54b067ce3614e34bd9',
-    messagingSenderId: '579037807644',
-    projectId: 'donkeymobileapp',
-    storageBucket: 'donkeymobileapp.firebasestorage.app',
+    apiKey: 'AIzaSyB-sg4QTREQq-799xSigsQkKC6grmzRuyc',
+    appId: '1:77587363844:android:25b6a8ee375a67d16edd51',
+    messagingSenderId: '77587363844',
+    projectId: 'donkeyappformirsha',
+    storageBucket: 'donkeyappformirsha.firebasestorage.app',
   );
-
   static const FirebaseOptions linux = web;
   static const FirebaseOptions windows = web;
   static const FirebaseOptions macos = web;

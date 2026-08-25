@@ -1,5 +1,1 @@
-{
-  "firestore": {
-    "rules": "firestore.rules"
-  }
-}
+{"firestore":{"rules":"firestore.rules"},"flutter":{"platforms":{"android":{"default":{"projectId":"donkeyappformirsha","appId":"1:77587363844:android:25b6a8ee375a67d16edd51","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"donkeyappformirsha","configurations":{"android":"1:77587363844:android:25b6a8ee375a67d16edd51","web":"1:77587363844:web:2f36efd825d659616edd51"}}}}}}
