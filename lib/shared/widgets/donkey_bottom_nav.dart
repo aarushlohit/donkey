@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:donkey/core/theme/design_tokens.dart';
 
 class DonkeyBottomNav extends StatelessWidget {
   final int currentIndex;
@@ -14,54 +13,54 @@ class DonkeyBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Color(0xFFE8DFD8), width: 1.0),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 60,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _NavTab(
-                icon: Icons.home_rounded,
-                label: "Home",
-                isSelected: currentIndex == 0,
-                onTap: () => onTap(0),
+    return Material(
+      color: Colors.white,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Divider(height: 1, thickness: 1, color: Color(0xFFEDE0D4)),
+          SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 58,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _NavTab(
+                    icon: Icons.home_rounded,
+                    label: "Home",
+                    isSelected: currentIndex == 0,
+                    onTap: () => onTap(0),
+                  ),
+                  _NavTab(
+                    icon: Icons.add_circle_outline_rounded,
+                    label: "Add",
+                    isSelected: false,
+                    onTap: () => onTap(1),
+                  ),
+                  _NavTab(
+                    icon: Icons.calendar_today_outlined,
+                    label: "Schedule",
+                    isSelected: currentIndex == 2,
+                    onTap: () => onTap(2),
+                  ),
+                  _NavTab(
+                    icon: Icons.people_outline_rounded,
+                    label: "Circle",
+                    isSelected: currentIndex == 3,
+                    onTap: () => onTap(3),
+                  ),
+                  _NavTab(
+                    icon: Icons.settings_outlined,
+                    label: "Settings",
+                    isSelected: currentIndex == 4,
+                    onTap: () => onTap(4),
+                  ),
+                ],
               ),
-              _NavTab(
-                icon: Icons.add_circle_outline_rounded,
-                label: "Add",
-                isSelected: false,
-                onTap: () => onTap(1),
-              ),
-              _NavTab(
-                icon: Icons.calendar_today_outlined,
-                label: "Schedule",
-                isSelected: currentIndex == 2,
-                onTap: () => onTap(2),
-              ),
-              _NavTab(
-                icon: Icons.pets_outlined,
-                label: "Circle",
-                isSelected: currentIndex == 3,
-                onTap: () => onTap(3),
-              ),
-              _NavTab(
-                icon: Icons.settings_outlined,
-                label: "Settings",
-                isSelected: currentIndex == 4,
-                onTap: () => onTap(4),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -82,19 +81,18 @@ class _NavTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
                 color: isSelected ? const Color(0xFFEFF6FF) : Colors.transparent,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
+                borderRadius: BorderRadius.circular(20),
               ),
               child: Icon(
                 icon,

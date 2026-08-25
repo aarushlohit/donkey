@@ -7,6 +7,16 @@ import 'package:donkey/features/tasks/domain/models/task_model.dart';
 import 'package:donkey/features/auth/data/auth_repository.dart';
 import 'package:donkey/features/tasks/presentation/screens/reminder_arrived_screen.dart';
 
+// ─────────────────────────────────────────────────────────────────────────────
+// CompanionHomeScreen
+// Architecture: Stack-based layered composition matching Mockup Screen #3.
+//
+//   Layer 0 — Cream background
+//   Layer 1 — Hero Scene (full-width illustrated room)
+//   Layer 2 — Header overlay (☰ DONKEY 🔔)
+//   Layer 3 — Greeting overlay
+//   Layer 4 — Upcoming Reminders card (overlaps hero bottom)
+// ─────────────────────────────────────────────────────────────────────────────
 class CompanionHomeScreen extends StatelessWidget {
   final VoidCallback? onOpenCreateTask;
   final VoidCallback? onOpenSchedule;
@@ -24,7 +34,6 @@ class CompanionHomeScreen extends StatelessWidget {
   }
 
   String _greetingEmoji(int hour) {
-    if (hour < 12) return '☀️';
     if (hour < 17) return '☀️';
     return '🌙';
   }
@@ -42,7 +51,6 @@ class CompanionHomeScreen extends StatelessWidget {
     final greeting = _greetingForHour(hour);
     final emoji = _greetingEmoji(hour);
 
-    // If real tasks exist, use real tasks from Firebase; otherwise fallback to mockup reference tasks
     final displayTasks = liveTasks.isNotEmpty
         ? liveTasks
         : [
@@ -72,242 +80,240 @@ class CompanionHomeScreen extends StatelessWidget {
             ),
           ];
 
-    final screenWidth = MediaQuery.of(context).size.width;
-    // Responsive hero height proportional to content width (~0.85 aspect ratio)
-    final heroHeight = (screenWidth * 0.82).clamp(280.0, 360.0);
-
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF6F0), // Mockup warm soft cream
+      backgroundColor: const Color(0xFFFAF6F0),
       body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // ── Section 1: Header (☰ DONKEY 🔔) ──────────────────────────
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.menu_rounded, color: Color(0xFF4A3728), size: 26),
-                      onPressed: () {},
-                    ),
-                    Text(
-                      "DONKEY",
-                      style: GoogleFonts.fredoka(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
-                        color: const Color(0xFF5D3A1A),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.notifications_none_rounded, color: Color(0xFF4A3728), size: 26),
-                      onPressed: () {},
-                    ),
-                  ],
-                ),
-              ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final screenW = constraints.maxWidth;
+            final screenH = constraints.maxHeight;
 
-              // ── Section 2: Greeting & Subtitle ────────────────────────────
-              Center(
-                child: Column(
-                  children: [
-                    Text(
-                      "$greeting, $userName! $emoji",
-                      style: GoogleFonts.fredoka(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF3E2723),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      "Ready for a wonderful day?",
-                      style: GoogleFonts.quicksand(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF795548),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            // The hero region: from top down to the point where the reminder card starts.
+            // The dashboard.png aspect ratio is W:H = 1199:1312 ≈ 0.914
+            // We want it to be full width, so height = width / 0.914
+            // But clamp it so it doesn't eat the entire screen.
+            final heroWidth = screenW;
+            // Target: hero covers ~55–65% of total screen height
+            final heroH = (screenH * 0.56).clamp(260.0, 400.0);
+            // Card overlaps the hero by this many pixels
+            const cardOverlap = 24.0;
 
-              const SizedBox(height: 4),
-
-              // ── Section 3: Integrated Hero Study Room Scene ───────────────
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: SizedBox(
-                  height: heroHeight,
-                  width: double.infinity,
-                  child: Image.asset(
-                    'assets/mascots/dashboard.png',
-                    fit: BoxFit.contain,
-                    semanticLabel: 'Donkey study room dashboard illustration',
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 4),
-
-              // ── Section 4: Upcoming Reminders Card with Overlay FAB ────────
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    // Card Container
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x064A3728),
-                            blurRadius: 10,
-                            offset: Offset(0, 3),
+            return SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // ── LAYERED HERO REGION ─────────────────────────────────
+                  SizedBox(
+                    height: heroH + cardOverlap, // Extra space for card overlap
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        // ── Layer 0: Hero illustrated room scene ────────────
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: heroH,
+                          child: ClipRRect(
+                            borderRadius: const BorderRadius.vertical(
+                              bottom: Radius.circular(28),
+                            ),
+                            child: Image.asset(
+                              'assets/mascots/dashboard.png',
+                              width: heroWidth,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.topCenter,
+                              semanticLabel: 'Donkey study room',
+                            ),
                           ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Card Header: "Upcoming Reminders" + "See all"
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
+                        ),
+
+                        // ── Layer 1: Soft bottom gradient so card blends in ──
+                        Positioned(
+                          bottom: cardOverlap,
+                          left: 0,
+                          right: 0,
+                          height: 80,
+                          child: Container(
+                            decoration: const BoxDecoration(
+                              borderRadius: BorderRadius.vertical(
+                                bottom: Radius.circular(28),
+                              ),
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.transparent,
+                                  Color(0x60FAF6F0),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        // ── Layer 2: Header overlay ──────────────────────────
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 2),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
+                                IconButton(
+                                  icon: const Icon(Icons.menu_rounded,
+                                      color: Color(0xFF4A3728), size: 26),
+                                  onPressed: () {},
+                                ),
                                 Text(
-                                  "Upcoming Reminders",
+                                  "DONKEY",
                                   style: GoogleFonts.fredoka(
-                                    fontSize: 16,
+                                    fontSize: 24,
                                     fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF3E2723),
+                                    letterSpacing: 0.5,
+                                    color: const Color(0xFF5D3A1A),
                                   ),
                                 ),
-                                GestureDetector(
-                                  onTap: onOpenSchedule,
-                                  child: Text(
-                                    "See all",
-                                    style: GoogleFonts.quicksand(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF2563EB),
-                                    ),
-                                  ),
+                                IconButton(
+                                  icon: const Icon(
+                                      Icons.notifications_none_rounded,
+                                      color: Color(0xFF4A3728),
+                                      size: 26),
+                                  onPressed: () {},
                                 ),
                               ],
                             ),
                           ),
+                        ),
 
-                          const Divider(color: Color(0xFFF0EAE4), height: 1),
-
-                          // Reminder Rows
-                          ListView.separated(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            padding: EdgeInsets.zero,
-                            itemCount: displayTasks.take(3).length,
-                            separatorBuilder: (ctx, idx) => const Divider(
-                              color: Color(0xFFF0EAE4),
-                              height: 1,
-                              indent: 16,
-                              endIndent: 16,
-                            ),
-                            itemBuilder: (context, index) {
-                              final task = displayTasks[index];
-                              final avatarAsset = "assets/mascots/Avatars/${task.mascotId}.png";
-
-                              return ListTile(
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                                leading: SizedBox(
-                                  width: 38,
-                                  height: 38,
-                                  child: Image.asset(
-                                    avatarAsset,
-                                    fit: BoxFit.contain,
-                                    errorBuilder: (ctx, err, st) => CircleAvatar(
-                                      backgroundColor: AppColors.donkeyBlueLight,
-                                      child: const Icon(Icons.pets, size: 18, color: AppColors.donkeyBlue),
-                                    ),
-                                  ),
+                        // ── Layer 3: Greeting overlay (top of hero) ──────────
+                        Positioned(
+                          top: 52,
+                          left: 0,
+                          right: 0,
+                          child: Column(
+                            children: [
+                              Text(
+                                "$greeting, $userName! $emoji",
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.fredoka(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF3E2723),
                                 ),
-                                title: Text(
-                                  task.title,
-                                  style: GoogleFonts.fredoka(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: task.isCompleted ? AppColors.warmBrownSubtle : const Color(0xFF3E2723),
-                                    decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-                                  ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                "Ready for a wonderful day?",
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.quicksand(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF5D4037),
                                 ),
-                                subtitle: Text(
-                                  task.time,
-                                  style: GoogleFonts.quicksand(
-                                    fontSize: 12,
-                                    color: const Color(0xFF795548),
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                onTap: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => ReminderArrivedScreen(
-                                        task: task,
-                                        userName: userName,
-                                        onDone: () {
-                                          if (liveTasks.isNotEmpty) {
-                                            taskRepo.toggleTaskComplete(task.id);
-                                          }
-                                        },
-                                        onSnooze: () {
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            SnackBar(content: Text("${task.title} snoozed for 10 minutes ⏳")),
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  );
-                                },
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                      ),
-                    ),
-
-                    // Floating Add Button (+) over the lower-right corner of the card
-                    Positioned(
-                      right: 14,
-                      bottom: 12,
-                      child: GestureDetector(
-                        onTap: onOpenCreateTask,
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF2563EB),
-                            shape: BoxShape.circle,
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x402563EB),
-                                blurRadius: 10,
-                                offset: Offset(0, 4),
                               ),
                             ],
                           ),
-                          child: const Icon(
-                            Icons.add_rounded,
-                            color: Colors.white,
-                            size: 28,
+                        ),
+
+                        // ── Layer 4: Reminder Card overlapping hero bottom ────
+                        Positioned(
+                          bottom: 0,
+                          left: 16,
+                          right: 16,
+                          child: _UpcomingRemindersCard(
+                            tasks: displayTasks,
+                            liveTasks: liveTasks,
+                            userName: userName,
+                            taskRepo: taskRepo,
+                            onSeeAll: onOpenSchedule,
+                            onAdd: onOpenCreateTask,
                           ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Upcoming Reminders Card
+// ─────────────────────────────────────────────────────────────────────────────
+class _UpcomingRemindersCard extends StatelessWidget {
+  final List<TaskModel> tasks;
+  final List<TaskModel> liveTasks;
+  final String userName;
+  final TaskRepository taskRepo;
+  final VoidCallback? onSeeAll;
+  final VoidCallback? onAdd;
+
+  const _UpcomingRemindersCard({
+    required this.tasks,
+    required this.liveTasks,
+    required this.userName,
+    required this.taskRepo,
+    this.onSeeAll,
+    this.onAdd,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // Card surface
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border:
+                Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0C4A3728),
+                blurRadius: 16,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Header row
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      "Upcoming Reminders",
+                      style: GoogleFonts.fredoka(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF3E2723),
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: onSeeAll,
+                      child: Text(
+                        "See all",
+                        style: GoogleFonts.quicksand(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF2563EB),
                         ),
                       ),
                     ),
@@ -315,9 +321,158 @@ class CompanionHomeScreen extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const Divider(color: Color(0xFFF0EAE4), height: 1),
+
+              // Reminder rows
+              ...List.generate(
+                tasks.take(3).length,
+                (index) {
+                  final task = tasks[index];
+                  final isLast = index == tasks.take(3).length - 1;
+                  return Column(
+                    children: [
+                      _ReminderRow(
+                        task: task,
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => ReminderArrivedScreen(
+                                task: task,
+                                userName: userName,
+                                onDone: () {
+                                  if (liveTasks.isNotEmpty) {
+                                    taskRepo.toggleTaskComplete(task.id);
+                                  }
+                                },
+                                onSnooze: () {
+                                  ScaffoldMessenger.of(context)
+                                      .showSnackBar(SnackBar(
+                                    content: Text(
+                                        "${task.title} snoozed 10 min ⏳"),
+                                  ));
+                                },
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      if (!isLast)
+                        const Divider(
+                          color: Color(0xFFF0EAE4),
+                          height: 1,
+                          indent: 16,
+                          endIndent: 16,
+                        ),
+                    ],
+                  );
+                },
+              ),
+
+              const SizedBox(height: 10),
             ],
           ),
+        ),
+
+        // Floating + button overlapping lower-right corner
+        Positioned(
+          right: 14,
+          bottom: 10,
+          child: GestureDetector(
+            onTap: onAdd,
+            child: Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: const Color(0xFF2563EB),
+                shape: BoxShape.circle,
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x5A2563EB),
+                    blurRadius: 12,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.add_rounded,
+                color: Colors.white,
+                size: 30,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Single Reminder Row
+// ─────────────────────────────────────────────────────────────────────────────
+class _ReminderRow extends StatelessWidget {
+  final TaskModel task;
+  final VoidCallback onTap;
+
+  const _ReminderRow({required this.task, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final avatarAsset = "assets/mascots/Avatars/${task.mascotId}.png";
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            // Companion avatar
+            SizedBox(
+              width: 44,
+              height: 44,
+              child: Image.asset(
+                avatarAsset,
+                fit: BoxFit.contain,
+                errorBuilder: (ctx, err, st) => CircleAvatar(
+                  backgroundColor: AppColors.donkeyBlueLight,
+                  child: const Icon(Icons.pets,
+                      size: 20, color: AppColors.donkeyBlue),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            // Text
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    task.title,
+                    style: GoogleFonts.fredoka(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: task.isCompleted
+                          ? AppColors.warmBrownSubtle
+                          : const Color(0xFF3E2723),
+                      decoration: task.isCompleted
+                          ? TextDecoration.lineThrough
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    task.time,
+                    style: GoogleFonts.quicksand(
+                      fontSize: 12,
+                      color: const Color(0xFF795548),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
