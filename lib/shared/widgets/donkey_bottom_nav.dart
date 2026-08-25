@@ -15,24 +15,17 @@ class DonkeyBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         border: Border(
           top: BorderSide(color: Color(0xFFE8DFD8), width: 1.0),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x0A4A3728),
-            blurRadius: 16,
-            offset: Offset(0, -4),
-          ),
-        ],
       ),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: SizedBox(
+          height: 60,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
@@ -45,7 +38,7 @@ class DonkeyBottomNav extends StatelessWidget {
               _NavTab(
                 icon: Icons.add_circle_outline_rounded,
                 label: "Add",
-                isSelected: currentIndex == 1,
+                isSelected: false,
                 onTap: () => onTap(1),
               ),
               _NavTab(
@@ -98,7 +91,7 @@ class _NavTab extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
               decoration: BoxDecoration(
                 color: isSelected ? const Color(0xFFEFF6FF) : Colors.transparent,
                 borderRadius: BorderRadius.circular(AppRadius.pill),

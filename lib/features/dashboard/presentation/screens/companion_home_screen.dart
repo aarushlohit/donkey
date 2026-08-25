@@ -42,7 +42,7 @@ class CompanionHomeScreen extends StatelessWidget {
     final greeting = _greetingForHour(hour);
     final emoji = _greetingEmoji(hour);
 
-    // Fallback standard tasks matching mockup Screen #3
+    // If real tasks exist, use real tasks from Firebase; otherwise fallback to mockup reference tasks
     final displayTasks = liveTasks.isNotEmpty
         ? liveTasks
         : [
@@ -72,25 +72,28 @@ class CompanionHomeScreen extends StatelessWidget {
             ),
           ];
 
+    final screenWidth = MediaQuery.of(context).size.width;
+    // Responsive hero height proportional to content width (~0.85 aspect ratio)
+    final heroHeight = (screenWidth * 0.82).clamp(280.0, 360.0);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFBF8F3), // Warm soft cream matching Mockup Screen #3
+      backgroundColor: const Color(0xFFFAF6F0), // Mockup warm soft cream
       body: SafeArea(
         child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ── Top Header Bar (Mockup Screen #3) ─────────────────────────
+              // ── Section 1: Header (☰ DONKEY 🔔) ──────────────────────────
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Left: Hamburger Menu (☰)
                     IconButton(
                       icon: const Icon(Icons.menu_rounded, color: Color(0xFF4A3728), size: 26),
                       onPressed: () {},
                     ),
-
-                    // Center: DONKEY Wordmark
                     Text(
                       "DONKEY",
                       style: GoogleFonts.fredoka(
@@ -100,8 +103,6 @@ class CompanionHomeScreen extends StatelessWidget {
                         color: const Color(0xFF5D3A1A),
                       ),
                     ),
-
-                    // Right: Notification Bell (🔔)
                     IconButton(
                       icon: const Icon(Icons.notifications_none_rounded, color: Color(0xFF4A3728), size: 26),
                       onPressed: () {},
@@ -110,33 +111,38 @@ class CompanionHomeScreen extends StatelessWidget {
                 ),
               ),
 
-              // ── Greeting Header ───────────────────────────────────────────
-              const SizedBox(height: 2),
-              Text(
-                "$greeting, $userName! $emoji",
-                style: GoogleFonts.fredoka(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF3E2723),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                "Ready for a wonderful day?",
-                style: GoogleFonts.quicksand(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF795548),
+              // ── Section 2: Greeting & Subtitle ────────────────────────────
+              Center(
+                child: Column(
+                  children: [
+                    Text(
+                      "$greeting, $userName! $emoji",
+                      style: GoogleFonts.fredoka(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF3E2723),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      "Ready for a wonderful day?",
+                      style: GoogleFonts.quicksand(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF795548),
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
 
-              // ── Large Hero Study Room Scene (assets/mascots/dashboard.png) ─
+              // ── Section 3: Integrated Hero Study Room Scene ───────────────
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: SizedBox(
-                  height: 255,
+                  height: heroHeight,
                   width: double.infinity,
                   child: Image.asset(
                     'assets/mascots/dashboard.png',
@@ -146,25 +152,25 @@ class CompanionHomeScreen extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
 
-              // ── Upcoming Reminders Card with Overlay FAB ──────────────────
+              // ── Section 4: Upcoming Reminders Card with Overlay FAB ────────
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    // The White Card Container
+                    // Card Container
                     Container(
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(24),
                         border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
-                        boxShadow: [
+                        boxShadow: const [
                           BoxShadow(
-                            color: const Color(0x084A3728),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
+                            color: Color(0x064A3728),
+                            blurRadius: 10,
+                            offset: Offset(0, 3),
                           ),
                         ],
                       ),
@@ -173,7 +179,7 @@ class CompanionHomeScreen extends StatelessWidget {
                         children: [
                           // Card Header: "Upcoming Reminders" + "See all"
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
+                            padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -272,7 +278,7 @@ class CompanionHomeScreen extends StatelessWidget {
                               );
                             },
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 8),
                         ],
                       ),
                     ),
@@ -289,11 +295,11 @@ class CompanionHomeScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: const Color(0xFF2563EB),
                             shape: BoxShape.circle,
-                            boxShadow: [
+                            boxShadow: const [
                               BoxShadow(
-                                color: const Color(0x402563EB),
+                                color: Color(0x402563EB),
                                 blurRadius: 10,
-                                offset: const Offset(0, 4),
+                                offset: Offset(0, 4),
                               ),
                             ],
                           ),
@@ -309,7 +315,7 @@ class CompanionHomeScreen extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
             ],
           ),
         ),
