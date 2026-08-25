@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 
 class DonkeyBottomNav extends StatelessWidget {
@@ -13,64 +14,54 @@ class DonkeyBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final navBg = isDark ? AppColors.darkSurface : AppColors.ivorySurface;
-    final borderColor = isDark ? AppColors.darkBorder : AppColors.borderSoft;
-
     return Container(
-      decoration: BoxDecoration(
-        color: navBg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.r24)),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         border: Border(
-          top: BorderSide(color: borderColor, width: 1.2),
+          top: BorderSide(color: Color(0xFFE8DFD8), width: 1.0),
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0x0C4A3728),
+            color: Color(0x0A4A3728),
             blurRadius: 16,
-            offset: const Offset(0, -4),
+            offset: Offset(0, -4),
           ),
         ],
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _NavItem(
-                icon: Icons.home_outlined,
-                activeIcon: Icons.home_rounded,
+              _NavTab(
+                icon: Icons.home_rounded,
                 label: "Home",
                 isSelected: currentIndex == 0,
                 onTap: () => onTap(0),
               ),
-              _NavItem(
-                icon: Icons.add_rounded,
-                activeIcon: Icons.add_rounded,
+              _NavTab(
+                icon: Icons.add_circle_outline_rounded,
                 label: "Add",
-                isSelected: false,
-                isAddButton: true,
+                isSelected: currentIndex == 1,
                 onTap: () => onTap(1),
               ),
-              _NavItem(
-                icon: Icons.calendar_month_outlined,
-                activeIcon: Icons.calendar_month_rounded,
+              _NavTab(
+                icon: Icons.calendar_today_outlined,
                 label: "Schedule",
                 isSelected: currentIndex == 2,
                 onTap: () => onTap(2),
               ),
-              _NavItem(
+              _NavTab(
                 icon: Icons.pets_outlined,
-                activeIcon: Icons.pets_rounded,
                 label: "Circle",
                 isSelected: currentIndex == 3,
                 onTap: () => onTap(3),
               ),
-              _NavItem(
+              _NavTab(
                 icon: Icons.settings_outlined,
-                activeIcon: Icons.settings_rounded,
                 label: "Settings",
                 isSelected: currentIndex == 4,
                 onTap: () => onTap(4),
@@ -83,98 +74,48 @@ class DonkeyBottomNav extends StatelessWidget {
   }
 }
 
-class _NavItem extends StatelessWidget {
+class _NavTab extends StatelessWidget {
   final IconData icon;
-  final IconData activeIcon;
   final String label;
   final bool isSelected;
-  final bool isAddButton;
   final VoidCallback onTap;
 
-  const _NavItem({
+  const _NavTab({
     required this.icon,
-    required this.activeIcon,
     required this.label,
     required this.isSelected,
-    this.isAddButton = false,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (isAddButton) {
-      return GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppColors.donkeyBlue,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.donkeyBlue.withValues(alpha: 0.3),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.add_rounded,
-                  color: Colors.white,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(height: 3),
-              const Text(
-                "Add",
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.warmBrownLight,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final selectedBg = isDark ? const Color(0xFF2C3E55) : AppColors.donkeyBlueLight;
-    final unselectedColor = isDark ? AppColors.darkTextMuted : AppColors.warmBrownSubtle;
-
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: AppAnimations.fast,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? selectedBg : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              isSelected ? activeIcon : icon,
-              size: 24,
-              color: isSelected ? AppColors.donkeyBlue : unselectedColor,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              decoration: BoxDecoration(
+                color: isSelected ? const Color(0xFFEFF6FF) : Colors.transparent,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: Icon(
+                icon,
+                size: 22,
+                color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF8D6E63),
+              ),
             ),
             const SizedBox(height: 2),
             Text(
               label,
-              style: TextStyle(
+              style: GoogleFonts.quicksand(
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: isSelected ? AppColors.donkeyBlue : unselectedColor,
+                color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF8D6E63),
               ),
             ),
           ],
