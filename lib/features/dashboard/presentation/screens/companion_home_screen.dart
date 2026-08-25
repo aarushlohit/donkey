@@ -9,13 +9,18 @@ import 'package:donkey/features/tasks/presentation/screens/reminder_arrived_scre
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CompanionHomeScreen
-// Architecture: Stack-based layered composition matching Mockup Screen #3.
 //
-//   Layer 0 — Cream background
-//   Layer 1 — Hero Scene (full-width illustrated room)
-//   Layer 2 — Header overlay (☰ DONKEY 🔔)
-//   Layer 3 — Greeting overlay
-//   Layer 4 — Upcoming Reminders card (overlaps hero bottom)
+// Layout architecture:
+//   SafeArea → Column (non-scrollable)
+//     ├── _HomeHeader            (fixed height)
+//     ├── _GreetingSection       (fixed height)
+//     └── Expanded               (fills all remaining screen height)
+//          └── Stack
+//               ├── hero image   (Positioned.fill, BoxFit.contain top-center)
+//               ├── bottom fade  (gradient to cream)
+//               └── reminder card (Positioned bottom)
+//
+// This guarantees zero dead space on all screen sizes.
 // ─────────────────────────────────────────────────────────────────────────────
 class CompanionHomeScreen extends StatelessWidget {
   final VoidCallback? onOpenCreateTask;
@@ -27,16 +32,13 @@ class CompanionHomeScreen extends StatelessWidget {
     this.onOpenSchedule,
   });
 
-  String _greetingForHour(int hour) {
+  String _greetingText(int hour) {
     if (hour < 12) return 'Good morning';
     if (hour < 17) return 'Good afternoon';
     return 'Good evening';
   }
 
-  String _greetingEmoji(int hour) {
-    if (hour < 17) return '☀️';
-    return '🌙';
-  }
+  String _greetingEmoji(int hour) => hour < 17 ? '☀️' : '🌙';
 
   @override
   Widget build(BuildContext context) {
@@ -48,8 +50,6 @@ class CompanionHomeScreen extends StatelessWidget {
     final liveTasks = taskRepo.tasks;
 
     final hour = DateTime.now().hour;
-    final greeting = _greetingForHour(hour);
-    final emoji = _greetingEmoji(hour);
 
     final displayTasks = liveTasks.isNotEmpty
         ? liveTasks
@@ -83,167 +83,158 @@ class CompanionHomeScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFFAF6F0),
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final screenW = constraints.maxWidth;
-            final screenH = constraints.maxHeight;
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // ── HEADER ───────────────────────────────────────────────────
+            _HomeHeader(),
 
-            // The hero region: from top down to the point where the reminder card starts.
-            // The dashboard.png aspect ratio is W:H = 1199:1312 ≈ 0.914
-            // We want it to be full width, so height = width / 0.914
-            // But clamp it so it doesn't eat the entire screen.
-            final heroWidth = screenW;
-            // Target: hero covers ~55–65% of total screen height
-            final heroH = (screenH * 0.56).clamp(260.0, 400.0);
-            // Card overlaps the hero by this many pixels
-            const cardOverlap = 24.0;
+            // ── GREETING ─────────────────────────────────────────────────
+            _GreetingSection(
+              greeting: _greetingText(hour),
+              userName: userName,
+              emoji: _greetingEmoji(hour),
+            ),
 
-            return SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // ── LAYERED HERO REGION ─────────────────────────────────
-                  SizedBox(
-                    height: heroH + cardOverlap, // Extra space for card overlap
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        // ── Layer 0: Hero illustrated room scene ────────────
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          height: heroH,
-                          child: ClipRRect(
-                            borderRadius: const BorderRadius.vertical(
-                              bottom: Radius.circular(28),
-                            ),
-                            child: Image.asset(
-                              'assets/mascots/dashboard.png',
-                              width: heroWidth,
-                              fit: BoxFit.cover,
-                              alignment: Alignment.topCenter,
-                              semanticLabel: 'Donkey study room',
-                            ),
-                          ),
-                        ),
+            const SizedBox(height: 4),
 
-                        // ── Layer 1: Soft bottom gradient so card blends in ──
-                        Positioned(
-                          bottom: cardOverlap,
-                          left: 0,
-                          right: 0,
-                          height: 80,
-                          child: Container(
-                            decoration: const BoxDecoration(
-                              borderRadius: BorderRadius.vertical(
-                                bottom: Radius.circular(28),
-                              ),
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Colors.transparent,
-                                  Color(0x60FAF6F0),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
+            // ── HERO + REMINDER (fills remaining screen height) ───────────
+            Expanded(
+              child: Padding(
+                // Bottom padding creates breathing room between card and navbar
+                padding: const EdgeInsets.fromLTRB(0, 0, 0, 20),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    // ── Hero illustration: full zone, no crop ─────────────
+                    Positioned.fill(
+                      child: Image.asset(
+                        'assets/mascots/dashboard.png',
+                        fit: BoxFit.contain,
+                        alignment: Alignment.topCenter,
+                        semanticLabel: 'Donkey study room',
+                      ),
+                    ),
 
-                        // ── Layer 2: Header overlay ──────────────────────────
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 2),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.menu_rounded,
-                                      color: Color(0xFF4A3728), size: 26),
-                                  onPressed: () {},
-                                ),
-                                Text(
-                                  "DONKEY",
-                                  style: GoogleFonts.fredoka(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.5,
-                                    color: const Color(0xFF5D3A1A),
-                                  ),
-                                ),
-                                IconButton(
-                                  icon: const Icon(
-                                      Icons.notifications_none_rounded,
-                                      color: Color(0xFF4A3728),
-                                      size: 26),
-                                  onPressed: () {},
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        // ── Layer 3: Greeting overlay (top of hero) ──────────
-                        Positioned(
-                          top: 52,
-                          left: 0,
-                          right: 0,
-                          child: Column(
-                            children: [
-                              Text(
-                                "$greeting, $userName! $emoji",
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.fredoka(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF3E2723),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                "Ready for a wonderful day?",
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.quicksand(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF5D4037),
-                                ),
-                              ),
+                    // ── Soft bottom-fade so card blends into cream bg ─────
+                    Positioned(
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      height: 120,
+                      child: Container(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.transparent,
+                              Color(0xCCFAF6F0),
                             ],
                           ),
                         ),
-
-                        // ── Layer 4: Reminder Card overlapping hero bottom ────
-                        Positioned(
-                          bottom: 0,
-                          left: 16,
-                          right: 16,
-                          child: _UpcomingRemindersCard(
-                            tasks: displayTasks,
-                            liveTasks: liveTasks,
-                            userName: userName,
-                            taskRepo: taskRepo,
-                            onSeeAll: onOpenSchedule,
-                            onAdd: onOpenCreateTask,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
 
-                  const SizedBox(height: 16),
-                ],
+                    // ── Upcoming Reminders card ───────────────────────────
+                    Positioned(
+                      bottom: 0,
+                      left: 16,
+                      right: 16,
+                      child: _UpcomingRemindersCard(
+                        tasks: displayTasks,
+                        liveTasks: liveTasks,
+                        userName: userName,
+                        taskRepo: taskRepo,
+                        onSeeAll: onOpenSchedule,
+                        onAdd: onOpenCreateTask,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            );
-          },
+            ),
+          ],
         ),
       ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Header
+// ─────────────────────────────────────────────────────────────────────────────
+class _HomeHeader extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.menu_rounded,
+                color: Color(0xFF4A3728), size: 26),
+            onPressed: () {},
+          ),
+          Text(
+            "DONKEY",
+            style: GoogleFonts.fredoka(
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+              color: const Color(0xFF5D3A1A),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.notifications_none_rounded,
+                color: Color(0xFF4A3728), size: 26),
+            onPressed: () {},
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Greeting
+// ─────────────────────────────────────────────────────────────────────────────
+class _GreetingSection extends StatelessWidget {
+  final String greeting;
+  final String userName;
+  final String emoji;
+
+  const _GreetingSection({
+    required this.greeting,
+    required this.userName,
+    required this.emoji,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          "$greeting, $userName! $emoji",
+          textAlign: TextAlign.center,
+          style: GoogleFonts.fredoka(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF3E2723),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          "Ready for a wonderful day?",
+          textAlign: TextAlign.center,
+          style: GoogleFonts.quicksand(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF5D4037),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -278,8 +269,7 @@ class _UpcomingRemindersCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(24),
-            border:
-                Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+            border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x0C4A3728),
@@ -324,56 +314,54 @@ class _UpcomingRemindersCard extends StatelessWidget {
               const Divider(color: Color(0xFFF0EAE4), height: 1),
 
               // Reminder rows
-              ...List.generate(
-                tasks.take(3).length,
-                (index) {
-                  final task = tasks[index];
-                  final isLast = index == tasks.take(3).length - 1;
-                  return Column(
-                    children: [
-                      _ReminderRow(
-                        task: task,
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ReminderArrivedScreen(
-                                task: task,
-                                userName: userName,
-                                onDone: () {
-                                  if (liveTasks.isNotEmpty) {
-                                    taskRepo.toggleTaskComplete(task.id);
-                                  }
-                                },
-                                onSnooze: () {
-                                  ScaffoldMessenger.of(context)
-                                      .showSnackBar(SnackBar(
-                                    content: Text(
-                                        "${task.title} snoozed 10 min ⏳"),
-                                  ));
-                                },
-                              ),
+              ...List.generate(tasks.take(3).length, (index) {
+                final task = tasks[index];
+                final isLast = index == tasks.take(3).length - 1;
+                return Column(
+                  children: [
+                    _ReminderRow(
+                      task: task,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ReminderArrivedScreen(
+                              task: task,
+                              userName: userName,
+                              onDone: () {
+                                if (liveTasks.isNotEmpty) {
+                                  taskRepo.toggleTaskComplete(task.id);
+                                }
+                              },
+                              onSnooze: () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content:
+                                        Text("${task.title} snoozed 10 min ⏳"),
+                                  ),
+                                );
+                              },
                             ),
-                          );
-                        },
+                          ),
+                        );
+                      },
+                    ),
+                    if (!isLast)
+                      const Divider(
+                        color: Color(0xFFF0EAE4),
+                        height: 1,
+                        indent: 16,
+                        endIndent: 16,
                       ),
-                      if (!isLast)
-                        const Divider(
-                          color: Color(0xFFF0EAE4),
-                          height: 1,
-                          indent: 16,
-                          endIndent: 16,
-                        ),
-                    ],
-                  );
-                },
-              ),
+                  ],
+                );
+              }),
 
               const SizedBox(height: 10),
             ],
           ),
         ),
 
-        // Floating + button overlapping lower-right corner
+        // Floating + button
         Positioned(
           right: 14,
           bottom: 10,
@@ -393,11 +381,7 @@ class _UpcomingRemindersCard extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Icon(
-                Icons.add_rounded,
-                color: Colors.white,
-                size: 30,
-              ),
+              child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
             ),
           ),
         ),
@@ -423,11 +407,9 @@ class _ReminderRow extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
-            // Companion avatar
             SizedBox(
               width: 44,
               height: 44,
@@ -442,7 +424,6 @@ class _ReminderRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            // Text
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,9 +436,8 @@ class _ReminderRow extends StatelessWidget {
                       color: task.isCompleted
                           ? AppColors.warmBrownSubtle
                           : const Color(0xFF3E2723),
-                      decoration: task.isCompleted
-                          ? TextDecoration.lineThrough
-                          : null,
+                      decoration:
+                          task.isCompleted ? TextDecoration.lineThrough : null,
                     ),
                   ),
                   const SizedBox(height: 2),
