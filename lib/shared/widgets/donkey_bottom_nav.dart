@@ -91,13 +91,13 @@ class _NavTab extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                color: isSelected ? const Color(0xFFEFF6FF) : Colors.transparent,
+                color: isSelected ? const Color(0xFFEAF4FF) : Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Icon(
                 icon,
                 size: 22,
-                color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF8D6E63),
+                color: isSelected ? const Color(0xFF6FA8E8) : const Color(0xFF8D6E63),
               ),
             ),
             const SizedBox(height: 2),
@@ -106,7 +106,7 @@ class _NavTab extends StatelessWidget {
               style: GoogleFonts.quicksand(
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF8D6E63),
+                color: isSelected ? const Color(0xFF4F8FD8) : const Color(0xFF8D6E63),
               ),
             ),
           ],

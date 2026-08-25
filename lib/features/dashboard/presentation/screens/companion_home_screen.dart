@@ -205,7 +205,7 @@ class CompanionHomeScreen extends StatelessWidget {
                                   color: const Color(0xFF3E2723),
                                 ),
                               ),
-                              const SizedBox(height: 2),
+                              const SizedBox(height: 8),
                               Text(
                                 "Ready for a wonderful day?",
                                 textAlign: TextAlign.center,
@@ -313,7 +313,7 @@ class _UpcomingRemindersCard extends StatelessWidget {
                         style: GoogleFonts.quicksand(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF2563EB),
+                          color: const Color(0xFF4F8FD8),
                         ),
                       ),
                     ),
@@ -383,11 +383,11 @@ class _UpcomingRemindersCard extends StatelessWidget {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: const Color(0xFF2563EB),
+                color: const Color(0xFF6FA8E8),
                 shape: BoxShape.circle,
                 boxShadow: const [
                   BoxShadow(
-                    color: Color(0x5A2563EB),
+                    color: Color(0x406FA8E8),
                     blurRadius: 12,
                     offset: Offset(0, 4),
                   ),
