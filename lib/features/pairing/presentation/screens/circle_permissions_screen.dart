@@ -160,7 +160,7 @@ class _PermissionSwitchTile extends StatelessWidget {
         value: value,
         onChanged: onChanged,
         activeTrackColor: AppColors.donkeyBlueLight,
-        activeColor: AppColors.donkeyBlue,
+        activeThumbColor: AppColors.donkeyBlue,
       ),
     );
   }

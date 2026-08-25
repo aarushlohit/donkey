@@ -26,7 +26,7 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
   String _category = "Study";
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = const TimeOfDay(hour: 17, minute: 0);
-  String _repeatRule = "Daily";
+  final String _repeatRule = "Daily";
   String _selectedMascotId = "mimi";
 
   final List<Map<String, String>> _categories = [

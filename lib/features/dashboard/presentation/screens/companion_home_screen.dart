@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/mascots/data/mascot_registry.dart';
+import 'package:donkey/features/mascots/domain/models/mascot_profile.dart';
 import 'package:donkey/features/tasks/data/task_repository.dart';
 import 'package:donkey/features/tasks/presentation/widgets/task_card.dart';
 import 'package:donkey/features/auth/data/auth_repository.dart';
-import 'package:donkey/features/mascots/domain/services/character_message_engine.dart';
 import 'package:donkey/shared/widgets/donkey_top_bar.dart';
 import 'package:donkey/shared/widgets/donkey_section_header.dart';
 import 'package:donkey/shared/widgets/donkey_progress_bar.dart';
@@ -23,6 +23,11 @@ class CompanionHomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final authRepo = context.watch<AuthRepository>();
+    final userName = authRepo.currentUser?.displayName ?? 'Aria';
+    final userMascotId = authRepo.currentUser?.avatarMascotId ?? 'donkey';
+    final mascot = MascotRegistry.getById(userMascotId);
+
     final taskRepo = context.watch<TaskRepository>();
     final todayTasks = taskRepo.getDueTasksForDate(DateTime.now());
     final totalCount = todayTasks.length;
@@ -47,9 +52,9 @@ class CompanionHomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: AppSpacing.xs),
-              const Text(
-                'Good morning, Aria! ☀️',
-                style: TextStyle(
+              Text(
+                'Good morning, $userName! ☀️',
+                style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                   color: AppColors.warmBrown,
@@ -66,7 +71,10 @@ class CompanionHomeScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              _HeroMascotCard(onTap: onOpenCreateTask),
+              _HeroMascotCard(
+                mascot: mascot,
+                onTap: onOpenCreateTask,
+              ),
               const SizedBox(height: AppSpacing.lg),
               DonkeySectionHeader(
                 title: "TODAY'S LITTLE THINGS",
@@ -88,8 +96,7 @@ class CompanionHomeScreen extends StatelessWidget {
                   subtitle: "Tap + and we'll make your first one! 🌸",
                   buttonText: 'Add First Reminder 🌸',
                   onButtonPressed: onOpenCreateTask,
-                  mascotId: 'donkey',
-                  mascotState: 'idle',
+                  showMascot: false,
                 )
               else
                 ListView.separated(
@@ -125,57 +132,114 @@ class CompanionHomeScreen extends StatelessWidget {
 // ─── Hero Mascot Card ────────────────────────────────────────────────────────
 
 class _HeroMascotCard extends StatelessWidget {
+  final MascotProfile mascot;
   final VoidCallback? onTap;
 
-  const _HeroMascotCard({this.onTap});
+  const _HeroMascotCard({
+    required this.mascot,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final userMascotId =
-        context.watch<AuthRepository>().currentUser?.avatarMascotId ?? 'mimi';
-    final mascot = MascotRegistry.getById(userMascotId);
-    final heroQuote = CharacterMessageEngine.getHeroQuote(mascot.id);
+    const heroQuote = "One little step at a time.\nConquering today with you!";
 
     return GestureDetector(
       onTap: onTap,
       child: Container(
         width: double.infinity,
-        height: 195,
         decoration: BoxDecoration(
-          color: mascot.lightColor,
+          color: const Color(0xFFF3EFE6),
           borderRadius: BorderRadius.circular(AppRadius.r24),
           border: Border.all(
-            color: mascot.primaryColor.withValues(alpha: 0.25),
+            color: AppColors.borderSoft,
             width: 1.2,
           ),
           boxShadow: AppShadows.soft,
         ),
         clipBehavior: Clip.hardEdge,
-        child: Stack(
-          children: [
-            // Background accent circle
-            Positioned(
-              right: -40,
-              bottom: -40,
-              child: Container(
-                width: 200,
-                height: 200,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: mascot.primaryColor.withValues(alpha: 0.08),
-                ),
-              ),
-            ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 380;
 
-            // Left: text content
-            Positioned(
-              left: AppSpacing.md,
-              top: AppSpacing.md,
-              right: 165,
-              bottom: AppSpacing.md,
+            if (isWide) {
+              return Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // Left Text Column
+                    Expanded(
+                      flex: 6,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.donkeyBlueLight,
+                              borderRadius: BorderRadius.circular(AppRadius.pill),
+                            ),
+                            child: const Text(
+                              'Donkey says 💗',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.donkeyBlue,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          const Text(
+                            '"$heroQuote" 🫏💗',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.warmBrown,
+                              height: 1.35,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          const Text(
+                            'Your tiny friend is here. 🌸',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.warmBrownLight,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+
+                    // Right: Complete dashboard.png scene
+                    Expanded(
+                      flex: 5,
+                      child: SizedBox(
+                        height: 165,
+                        child: Image.asset(
+                          'assets/mascots/dashboard.png',
+                          fit: BoxFit.contain,
+                          alignment: Alignment.centerRight,
+                          semanticLabel: 'Donkey study room dashboard illustration',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            // Compact/Narrow phone layout
+            return Padding(
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -183,29 +247,37 @@ class _HeroMascotCard extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: mascot.primaryColor.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(20),
+                      color: AppColors.donkeyBlueLight,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
-                    child: Text(
-                      '${mascot.name} says 💗',
+                    child: const Text(
+                      'Donkey says 💗',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: mascot.primaryColor,
+                        color: AppColors.donkeyBlue,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    '"$heroQuote"',
-                    style: const TextStyle(
+                  const SizedBox(height: 8),
+                  const Text(
+                    '"$heroQuote" 🫏💗',
+                    style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                       color: AppColors.warmBrown,
                       height: 1.35,
                     ),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 150,
+                    width: double.infinity,
+                    child: Image.asset(
+                      'assets/mascots/dashboard.png',
+                      fit: BoxFit.contain,
+                      semanticLabel: 'Donkey study room dashboard illustration',
+                    ),
                   ),
                   const SizedBox(height: 6),
                   const Text(
@@ -213,30 +285,17 @@ class _HeroMascotCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11,
                       color: AppColors.warmBrownLight,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
               ),
-            ),
-
-            // Right: LARGE mascot PNG
-            Positioned(
-              right: 0,
-              top: 0,
-              bottom: 0,
-              width: 165,
-              child: Image.asset(
-                mascot.assetForState('study'),
-                fit: BoxFit.contain,
-                alignment: Alignment.centerRight,
-                semanticLabel: '${mascot.name} mascot illustration',
-              ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
   }
 }
+
 

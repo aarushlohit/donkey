@@ -11,6 +11,8 @@ class DonkeyEmptyState extends StatelessWidget {
   final String mascotId;
   final String mascotState;
 
+  final bool showMascot;
+
   const DonkeyEmptyState({
     super.key,
     required this.title,
@@ -19,6 +21,7 @@ class DonkeyEmptyState extends StatelessWidget {
     this.onButtonPressed,
     this.mascotId = 'donkey',
     this.mascotState = 'idle',
+    this.showMascot = true,
   });
 
   @override
@@ -26,21 +29,23 @@ class DonkeyEmptyState extends StatelessWidget {
     final mascot = MascotRegistry.getById(mascotId);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg, horizontal: AppSpacing.md),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md, horizontal: AppSpacing.md),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          SizedBox(
-            width: 150,
-            height: 150,
-            child: Image.asset(
-              mascot.assetForState(mascotState),
-              fit: BoxFit.contain,
-              semanticLabel: '${mascot.name} empty state illustration',
+          if (showMascot) ...[
+            SizedBox(
+              width: 130,
+              height: 130,
+              child: Image.asset(
+                mascot.assetForState(mascotState),
+                fit: BoxFit.contain,
+                semanticLabel: '${mascot.name} empty state illustration',
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm),
+          ],
           Text(
             title,
             style: const TextStyle(

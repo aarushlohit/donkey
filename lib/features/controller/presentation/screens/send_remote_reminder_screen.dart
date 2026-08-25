@@ -34,7 +34,6 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
 
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = const TimeOfDay(hour: 20, minute: 0);
-  String _repeatRule = "Daily";
 
   @override
   void dispose() {
@@ -45,8 +44,6 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final activeMascot = MascotRegistry.getById(_selectedMascotId);
-
     return Scaffold(
       backgroundColor: AppColors.warmCream,
       appBar: DonkeyTopBar(

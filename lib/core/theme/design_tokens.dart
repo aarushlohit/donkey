@@ -14,6 +14,15 @@ class AppColors {
   static const Color cardSurface = Color(0xFFFFFFFF);
   static const Color darkAlertSurface = Color(0xFF2B3545);
 
+  // Dark Theme Palette
+  static const Color darkBg = Color(0xFF1E1B18);
+  static const Color darkSurface = Color(0xFF282420);
+  static const Color darkCard = Color(0xFF332E29);
+  static const Color darkBorder = Color(0xFF453E38);
+  static const Color darkTextPrimary = Color(0xFFFBF8F4);
+  static const Color darkTextSecondary = Color(0xFFD4C8BE);
+  static const Color darkTextMuted = Color(0xFFA69A90);
+
   // Text Colors (warm charcoal/brown hierarchy)
   static const Color textDark = Color(0xFF2E241E);
   static const Color warmBrown = Color(0xFF4A3728);
@@ -60,6 +69,12 @@ class AppColors {
   static const Color warningLight = Color(0xFFFEF9E7);
   static const Color danger = Color(0xFFE74C3C);
   static const Color dangerLight = Color(0xFFFDEDEC);
+
+  // Legacy Aliases
+  static const Color textMuted = Color(0xFF7A6B60);
+  static const Color pastelBlue = Color(0xFFEBF2FA);
+  static const Color statusCompleted = Color(0xFF48BB78);
+  static const Color softBorder = Color(0xFFEDE8E1);
 }
 
 class AppSpacing {
