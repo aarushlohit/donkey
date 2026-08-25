@@ -14,10 +14,65 @@ class TaskCard extends StatelessWidget {
     required this.onToggleComplete,
   });
 
+  // Returns category emoji matching create task sheet
+  String _categoryEmoji(String category) {
+    switch (category.toLowerCase()) {
+      case 'study':
+        return '📚';
+      case 'food':
+        return '🍲';
+      case 'health':
+        return '💊';
+      case 'sleep':
+        return '🌙';
+      case 'exercise':
+        return '🏃';
+      default:
+        return '✨';
+    }
+  }
+
+  Color _categoryColor(String category) {
+    switch (category.toLowerCase()) {
+      case 'study':
+        return AppColors.donkeyBlue;
+      case 'food':
+        return AppColors.mochiAmber;
+      case 'health':
+        return AppColors.bunnyMint;
+      case 'sleep':
+        return AppColors.pandaLavender;
+      case 'exercise':
+        return AppColors.puppyGold;
+      default:
+        return AppColors.mimiPink;
+    }
+  }
+
+  Color _categoryBg(String category) {
+    switch (category.toLowerCase()) {
+      case 'study':
+        return AppColors.donkeyBlueLight;
+      case 'food':
+        return AppColors.mochiLight;
+      case 'health':
+        return AppColors.bunnyLight;
+      case 'sleep':
+        return AppColors.pandaLight;
+      case 'exercise':
+        return AppColors.puppyLight;
+      default:
+        return AppColors.mimiPinkLight;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final mascot = MascotRegistry.getById(task.mascotId);
     final isDone = task.isCompleted;
+    final catEmoji = _categoryEmoji(task.category);
+    final catColor = _categoryColor(task.category);
+    final catBg = _categoryBg(task.category);
 
     return AnimatedContainer(
       duration: AppAnimations.fast,
@@ -27,7 +82,7 @@ class TaskCard extends StatelessWidget {
         border: Border.all(
           color: isDone
               ? AppColors.borderSoft
-              : mascot.primaryColor.withValues(alpha: 0.25),
+              : mascot.primaryColor.withValues(alpha: 0.2),
           width: 1.2,
         ),
         boxShadow: isDone ? [] : AppShadows.soft,
@@ -37,14 +92,25 @@ class TaskCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Mascot Squircle Avatar
-            DonkeyAvatar(
-              mascot: mascot,
-              size: 50,
-              borderRadius: AppRadius.r16,
-              state: isDone ? 'happy' : 'idle',
+            // Category emoji pill (left)
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: isDone ? AppColors.borderSubtle : catBg,
+                borderRadius: BorderRadius.circular(AppRadius.r12),
+              ),
+              child: Center(
+                child: Text(
+                  catEmoji,
+                  style: TextStyle(
+                    fontSize: 22,
+                    color: isDone ? null : null,
+                  ),
+                ),
+              ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
 
             // Task details
             Expanded(
@@ -66,6 +132,36 @@ class TaskCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      // Category label chip
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: isDone ? AppColors.borderSubtle : catBg,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: Text(
+                          task.category,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: isDone ? AppColors.warmBrownSubtle : catColor,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '· ${task.time}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.warmBrownLight,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                   if (task.cuteMessage.isNotEmpty &&
                       task.cuteMessage != "You've got this! 💗") ...[
                     const SizedBox(height: 2),
@@ -82,23 +178,19 @@ class TaskCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Text(
-                        '${task.time} · ${task.repeatRule}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.warmBrownLight,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
                 ],
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
+
+            // Mascot avatar (right)
+            DonkeyAvatar(
+              mascot: mascot,
+              size: 36,
+              borderRadius: AppRadius.r12,
+              state: isDone ? 'happy' : 'idle',
+            ),
+            const SizedBox(width: 8),
 
             // Circular done button
             GestureDetector(
@@ -106,8 +198,8 @@ class TaskCard extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               child: AnimatedContainer(
                 duration: AppAnimations.fast,
-                width: 28,
-                height: 28,
+                width: 26,
+                height: 26,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: isDone ? AppColors.donkeyBlue : Colors.transparent,
@@ -122,7 +214,7 @@ class TaskCard extends StatelessWidget {
                     ? const Icon(
                         Icons.check_rounded,
                         color: Colors.white,
-                        size: 18,
+                        size: 16,
                       )
                     : null,
               ),
@@ -133,4 +225,3 @@ class TaskCard extends StatelessWidget {
     );
   }
 }
-

@@ -3,14 +3,13 @@ import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:uuid/uuid.dart';
 import 'package:donkey/features/auth/domain/models/user_profile.dart';
 import 'package:donkey/core/constants/app_constants.dart';
 
 class AuthRepository extends ChangeNotifier {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  
+
   UserProfile? _currentUser;
   bool _isLoading = true;
 
@@ -28,50 +27,205 @@ class AuthRepository extends ChangeNotifier {
 
     try {
       final prefs = await SharedPreferences.getInstance();
-      final savedRole = prefs.getString(AppConstants.keyUserRole) ?? "companion";
-      final savedMascot = prefs.getString(AppConstants.keySelectedMascot) ?? "donkey";
+      final firebaseUser = _auth.currentUser;
 
-      User? firebaseUser = _auth.currentUser;
-      if (firebaseUser == null) {
+      if (firebaseUser != null && !firebaseUser.isAnonymous) {
+        // User is authenticated
+        final savedRole = prefs.getString(AppConstants.keyUserRole) ?? "companion";
+        final savedMascot = prefs.getString(AppConstants.keySelectedMascot) ?? "donkey";
+        final hasCompletedOnboarding = prefs.getBool(AppConstants.keyHasCompletedOnboarding) ?? false;
+
+        // Try to fetch latest from Firestore
         try {
-          final userCredential = await _auth.signInAnonymously();
-          firebaseUser = userCredential.user;
+          final doc = await _firestore.collection("users").doc(firebaseUser.uid).get();
+          if (doc.exists && doc.data() != null) {
+            _currentUser = UserProfile.fromMap(doc.data()!);
+          } else {
+            _currentUser = UserProfile(
+              id: firebaseUser.uid,
+              displayName: firebaseUser.displayName ?? "Aria",
+              email: firebaseUser.email,
+              avatarMascotId: savedMascot,
+              role: savedRole,
+              isAnonymous: false,
+              hasCompletedOnboarding: hasCompletedOnboarding,
+            );
+            await _firestore.collection("users").doc(firebaseUser.uid).set(_currentUser!.toMap(), SetOptions(merge: true));
+          }
         } catch (e) {
-          debugPrint("Anonymous sign-in fallback: $e");
+          debugPrint("Firestore fetch error on init: $e");
+          _currentUser = UserProfile(
+            id: firebaseUser.uid,
+            displayName: firebaseUser.displayName ?? "Aria",
+            email: firebaseUser.email,
+            avatarMascotId: savedMascot,
+            role: savedRole,
+            isAnonymous: false,
+            hasCompletedOnboarding: hasCompletedOnboarding,
+          );
         }
-      }
-
-      final userId = firebaseUser?.uid ?? "local_user_${const Uuid().v4().substring(0, 8)}";
-      
-      _currentUser = UserProfile(
-        id: userId,
-        displayName: firebaseUser?.displayName ?? "Little Companion",
-        email: firebaseUser?.email,
-        avatarMascotId: savedMascot,
-        role: savedRole,
-        isAnonymous: firebaseUser?.isAnonymous ?? true,
-      );
-
-      // Sync user profile to Firestore
-      if (firebaseUser != null) {
-        _firestore
-            .collection("users")
-            .doc(userId)
-            .set(_currentUser!.toMap(), SetOptions(merge: true))
-            .catchError((err) {
-          debugPrint("Profile Firestore sync error: $err");
-        });
+      } else {
+        // Not authenticated
+        _currentUser = null;
       }
     } catch (e) {
       debugPrint("Auth init error: $e");
-      _currentUser = UserProfile(
-        id: "offline_user",
-        displayName: "Little Companion",
-        avatarMascotId: "donkey",
-      );
+      _currentUser = null;
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> signUpWithEmail({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final userCredential = await _auth.createUserWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+
+      final firebaseUser = userCredential.user;
+      if (firebaseUser != null) {
+        await firebaseUser.updateDisplayName(name.trim());
+      }
+
+      final userId = firebaseUser?.uid ?? "user_${DateTime.now().millisecondsSinceEpoch}";
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(AppConstants.keyUserRole, "companion");
+      await prefs.setString(AppConstants.keySelectedMascot, "donkey");
+      await prefs.setBool(AppConstants.keyHasCompletedOnboarding, false);
+
+      _currentUser = UserProfile(
+        id: userId,
+        displayName: name.trim().isEmpty ? "Aria" : name.trim(),
+        email: email.trim(),
+        avatarMascotId: "donkey",
+        role: "companion",
+        isAnonymous: false,
+        hasCompletedOnboarding: false,
+      );
+
+      // Save to Firestore
+      try {
+        await _firestore
+            .collection("users")
+            .doc(userId)
+            .set(_currentUser!.toMap(), SetOptions(merge: true));
+      } catch (e) {
+        debugPrint("Firestore sign up sync error: $e");
+      }
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final userCredential = await _auth.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+
+      final firebaseUser = userCredential.user;
+      final userId = firebaseUser?.uid ?? "user_${DateTime.now().millisecondsSinceEpoch}";
+      final prefs = await SharedPreferences.getInstance();
+
+      // Check Firestore profile
+      try {
+        final doc = await _firestore.collection("users").doc(userId).get();
+        if (doc.exists && doc.data() != null) {
+          _currentUser = UserProfile.fromMap(doc.data()!);
+          await prefs.setString(AppConstants.keySelectedMascot, _currentUser!.avatarMascotId);
+          await prefs.setBool(AppConstants.keyHasCompletedOnboarding, _currentUser!.hasCompletedOnboarding);
+        } else {
+          final hasCompletedOnboarding = prefs.getBool(AppConstants.keyHasCompletedOnboarding) ?? true;
+          final savedMascot = prefs.getString(AppConstants.keySelectedMascot) ?? "donkey";
+          _currentUser = UserProfile(
+            id: userId,
+            displayName: firebaseUser?.displayName ?? "Aria",
+            email: firebaseUser?.email ?? email.trim(),
+            avatarMascotId: savedMascot,
+            role: "companion",
+            isAnonymous: false,
+            hasCompletedOnboarding: hasCompletedOnboarding,
+          );
+          await _firestore.collection("users").doc(userId).set(_currentUser!.toMap(), SetOptions(merge: true));
+        }
+      } catch (e) {
+        debugPrint("Firestore fetch error on login: $e");
+        final hasCompletedOnboarding = prefs.getBool(AppConstants.keyHasCompletedOnboarding) ?? true;
+        final savedMascot = prefs.getString(AppConstants.keySelectedMascot) ?? "donkey";
+        _currentUser = UserProfile(
+          id: userId,
+          displayName: firebaseUser?.displayName ?? "Aria",
+          email: firebaseUser?.email ?? email.trim(),
+          avatarMascotId: savedMascot,
+          role: "companion",
+          isAnonymous: false,
+          hasCompletedOnboarding: hasCompletedOnboarding,
+        );
+      }
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> sendPasswordReset({required String email}) async {
+    await _auth.sendPasswordResetEmail(email: email.trim());
+  }
+
+  Future<void> signOut() async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      await _auth.signOut();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(AppConstants.keyHasCompletedOnboarding);
+      _currentUser = null;
+    } catch (e) {
+      debugPrint("Sign out error: $e");
+      _currentUser = null;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> completeOnboarding({required String selectedMascotId}) async {
+    if (_currentUser == null) return;
+    _currentUser = _currentUser!.copyWith(
+      avatarMascotId: selectedMascotId,
+      hasCompletedOnboarding: true,
+    );
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(AppConstants.keySelectedMascot, selectedMascotId);
+    await prefs.setBool(AppConstants.keyHasCompletedOnboarding, true);
+    notifyListeners();
+
+    try {
+      await _firestore
+          .collection("users")
+          .doc(_currentUser!.id)
+          .set(_currentUser!.toMap(), SetOptions(merge: true));
+    } catch (e) {
+      debugPrint("Firestore complete onboarding error: $e");
     }
   }
 
@@ -114,3 +268,4 @@ class AuthRepository extends ChangeNotifier {
     } catch (_) {}
   }
 }
+

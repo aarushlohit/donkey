@@ -5,6 +5,7 @@ class UserProfile {
   final String avatarMascotId;
   final String role; // "companion" or "controller"
   final bool isAnonymous;
+  final bool hasCompletedOnboarding;
   final DateTime createdAt;
   final DateTime lastActive;
 
@@ -14,7 +15,8 @@ class UserProfile {
     this.email,
     this.avatarMascotId = "donkey",
     this.role = "companion",
-    this.isAnonymous = true,
+    this.isAnonymous = false,
+    this.hasCompletedOnboarding = false,
     DateTime? createdAt,
     DateTime? lastActive,
   })  : createdAt = createdAt ?? DateTime.now(),
@@ -30,6 +32,7 @@ class UserProfile {
     String? avatarMascotId,
     String? role,
     bool? isAnonymous,
+    bool? hasCompletedOnboarding,
     DateTime? createdAt,
     DateTime? lastActive,
   }) {
@@ -40,6 +43,7 @@ class UserProfile {
       avatarMascotId: avatarMascotId ?? this.avatarMascotId,
       role: role ?? this.role,
       isAnonymous: isAnonymous ?? this.isAnonymous,
+      hasCompletedOnboarding: hasCompletedOnboarding ?? this.hasCompletedOnboarding,
       createdAt: createdAt ?? this.createdAt,
       lastActive: lastActive ?? this.lastActive,
     );
@@ -53,6 +57,7 @@ class UserProfile {
       "avatarMascotId": avatarMascotId,
       "role": role,
       "isAnonymous": isAnonymous,
+      "hasCompletedOnboarding": hasCompletedOnboarding,
       "createdAt": createdAt.toIso8601String(),
       "lastActive": lastActive.toIso8601String(),
     };
@@ -65,7 +70,8 @@ class UserProfile {
       email: map["email"],
       avatarMascotId: map["avatarMascotId"] ?? "donkey",
       role: map["role"] ?? "companion",
-      isAnonymous: map["isAnonymous"] ?? true,
+      isAnonymous: map["isAnonymous"] ?? false,
+      hasCompletedOnboarding: map["hasCompletedOnboarding"] ?? false,
       createdAt: map["createdAt"] != null ? DateTime.parse(map["createdAt"]) : DateTime.now(),
       lastActive: map["lastActive"] != null ? DateTime.parse(map["lastActive"]) : DateTime.now(),
     );

@@ -10,13 +10,21 @@ import 'package:donkey/core/constants/app_constants.dart';
 
 class TaskRepository extends ChangeNotifier {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final String _userId;
+  String _userId;
   final List<TaskModel> _tasks = [];
   final List<TaskEvent> _events = [];
   StreamSubscription? _firestoreSubscription;
   bool _isOnline = false;
 
   TaskRepository({String userId = "demo_user"}) : _userId = userId {
+    _initLocalAndCloud();
+  }
+
+  void updateUserId(String newUserId) {
+    if (_userId == newUserId) return;
+    _firestoreSubscription?.cancel();
+    _userId = newUserId;
+    _tasks.clear();
     _initLocalAndCloud();
   }
 

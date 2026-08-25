@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/tasks/data/task_repository.dart';
+import 'package:donkey/features/auth/data/auth_repository.dart';
 import 'package:donkey/features/tasks/presentation/widgets/task_card.dart';
 import 'package:donkey/shared/widgets/donkey_top_bar.dart';
 import 'package:donkey/shared/widgets/donkey_calendar_strip.dart';
@@ -24,6 +25,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   @override
   Widget build(BuildContext context) {
     final taskRepo = context.watch<TaskRepository>();
+    final userMascotId = context.watch<AuthRepository>().currentUser?.avatarMascotId ?? 'donkey';
     var tasks = taskRepo.getDueTasksForDate(_selectedDate);
 
     if (_filter == 'Pending') {
@@ -121,8 +123,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   subtitle: "Enjoy your free time or add a new reminder! 🌸",
                   buttonText: 'Add Reminder',
                   onButtonPressed: widget.onOpenCreateTask,
-                  mascotId: 'bunny',
-                  mascotState: 'calm',
+                  mascotId: userMascotId,
+                  mascotState: 'idle',
                 )
               else
                 ListView.separated(

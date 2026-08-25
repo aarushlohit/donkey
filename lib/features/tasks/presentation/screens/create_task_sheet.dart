@@ -26,8 +26,15 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
   String _category = "Study";
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = const TimeOfDay(hour: 17, minute: 0);
-  final String _repeatRule = "Daily";
+  String _repeatRule = "Every day";
   String _selectedMascotId = "mimi";
+
+  final List<Map<String, String>> _repeatOptions = [
+    {"label": "Every day", "icon": "🔁"},
+    {"label": "Weekly", "icon": "📅"},
+    {"label": "Monthly", "icon": "🗓️"},
+    {"label": "Never", "icon": "1️⃣"},
+  ];
 
   final List<Map<String, String>> _categories = [
     {"label": "Study", "icon": "📚"},
@@ -325,6 +332,46 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              // Repeat Dropdown
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.cardSurface,
+                  borderRadius: BorderRadius.circular(AppRadius.r16),
+                  border: Border.all(color: AppColors.borderSoft, width: 1.2),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: _repeatRule,
+                    isExpanded: true,
+                    icon: const Icon(Icons.expand_more_rounded, color: AppColors.warmBrownLight),
+                    items: _repeatOptions.map((opt) {
+                      return DropdownMenuItem<String>(
+                        value: opt['label'],
+                        child: Row(
+                          children: [
+                            Text(opt['icon']!, style: const TextStyle(fontSize: 16)),
+                            const SizedBox(width: 10),
+                            Text(
+                              'Repeat: ${opt['label']}',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) setState(() => _repeatRule = val);
+                    },
+                  ),
+                ),
+              ),
+
               const SizedBox(height: 18),
 
               // Message Preview Card

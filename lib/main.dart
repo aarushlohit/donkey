@@ -12,6 +12,8 @@ import 'package:donkey/features/tasks/data/task_repository.dart';
 import 'package:donkey/features/pairing/data/pairing_repository.dart';
 import 'package:donkey/features/controller/domain/services/controller_service.dart';
 
+import 'package:donkey/features/auth/presentation/screens/signup_screen.dart';
+import 'package:donkey/features/auth/presentation/screens/login_screen.dart';
 import 'package:donkey/features/splash/presentation/screens/splash_screen.dart';
 import 'package:donkey/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:donkey/features/dashboard/presentation/screens/companion_home_screen.dart';
@@ -45,11 +47,30 @@ class DonkeyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthRepository()),
-        ChangeNotifierProvider(create: (_) => TaskRepository()),
-        ChangeNotifierProvider(create: (_) => PairingRepository()),
-        Provider(create: (ctx) => ControllerService(
-          pairingRepo: Provider.of<PairingRepository>(ctx, listen: false),
-        )),
+        ChangeNotifierProxyProvider<AuthRepository, TaskRepository>(
+          create: (_) => TaskRepository(),
+          update: (_, auth, taskRepo) {
+            final repo = taskRepo ?? TaskRepository();
+            repo.updateUserId(auth.currentUser?.id ?? "demo_user");
+            return repo;
+          },
+        ),
+        ChangeNotifierProxyProvider<AuthRepository, PairingRepository>(
+          create: (_) => PairingRepository(),
+          update: (_, auth, pairingRepo) {
+            final repo = pairingRepo ?? PairingRepository();
+            repo.updateUser(
+              userId: auth.currentUser?.id ?? "demo_user",
+              userName: auth.currentUser?.displayName ?? "Donkey User",
+            );
+            return repo;
+          },
+        ),
+        ProxyProvider<PairingRepository, ControllerService>(
+          update: (_, pairingRepo, _) => ControllerService(
+            pairingRepo: pairingRepo,
+          ),
+        ),
       ],
       child: MaterialApp(
         title: 'DONKEY',
@@ -70,33 +91,88 @@ class AppFlowRoot extends StatefulWidget {
   State<AppFlowRoot> createState() => _AppFlowRootState();
 }
 
-enum AppStage { splash, onboarding, mainShell }
+enum UnauthenticatedStage { splash, signup, login }
 
 class _AppFlowRootState extends State<AppFlowRoot> {
-  AppStage _stage = AppStage.splash;
+  UnauthenticatedStage _unauthStage = UnauthenticatedStage.splash;
 
   @override
   Widget build(BuildContext context) {
-    switch (_stage) {
-      case AppStage.splash:
-        return SplashScreen(
-          onFinish: () {
-            setState(() {
-              _stage = AppStage.onboarding;
-            });
-          },
-        );
-      case AppStage.onboarding:
-        return OnboardingScreen(
-          onComplete: () {
-            setState(() {
-              _stage = AppStage.mainShell;
-            });
-          },
-        );
-      case AppStage.mainShell:
-        return const MainNavigationShell();
+    final authRepo = context.watch<AuthRepository>();
+
+    if (authRepo.isLoading) {
+      return SplashScreen(
+        onSignUp: () {},
+        onLogin: () {},
+      );
     }
+
+    if (!authRepo.isAuthenticated) {
+      return PopScope(
+        canPop: _unauthStage == UnauthenticatedStage.splash,
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop) return;
+          if (_unauthStage != UnauthenticatedStage.splash) {
+            setState(() {
+              _unauthStage = UnauthenticatedStage.splash;
+            });
+          }
+        },
+        child: Builder(
+          builder: (context) {
+            switch (_unauthStage) {
+              case UnauthenticatedStage.splash:
+                return SplashScreen(
+                  onSignUp: () {
+                    setState(() {
+                      _unauthStage = UnauthenticatedStage.signup;
+                    });
+                  },
+                  onLogin: () {
+                    setState(() {
+                      _unauthStage = UnauthenticatedStage.login;
+                    });
+                  },
+                );
+              case UnauthenticatedStage.signup:
+                return SignUpScreen(
+                  onLoginTap: () {
+                    setState(() {
+                      _unauthStage = UnauthenticatedStage.login;
+                    });
+                  },
+                  onSignUpSuccess: () {
+                    // State machine automatically switches to Onboarding once auth succeeds
+                  },
+                );
+              case UnauthenticatedStage.login:
+                return LoginScreen(
+                  onSignUpTap: () {
+                    setState(() {
+                      _unauthStage = UnauthenticatedStage.signup;
+                    });
+                  },
+                  onLoginSuccess: () {
+                    // State machine automatically switches to Onboarding or Home based on profile
+                  },
+                );
+            }
+          },
+        ),
+      );
+    }
+
+    // User is Authenticated
+    final currentUser = authRepo.currentUser!;
+    if (!currentUser.hasCompletedOnboarding) {
+      return OnboardingScreen(
+        onComplete: () {
+          // Completed onboarding; authRepo is updated and UI rebuilds to MainNavigationShell
+        },
+      );
+    }
+
+    return const MainNavigationShell();
   }
 }
 

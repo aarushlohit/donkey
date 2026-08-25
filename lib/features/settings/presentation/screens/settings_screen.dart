@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
+import 'package:donkey/features/auth/data/auth_repository.dart';
 import 'package:donkey/features/profile/presentation/screens/profile_stats_screen.dart';
 import 'package:donkey/features/pairing/presentation/screens/circle_screen.dart';
 import 'package:donkey/features/room/presentation/screens/donkey_room_screen.dart';
@@ -13,6 +15,12 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final authRepo = context.watch<AuthRepository>();
+    final user = authRepo.currentUser;
+    final displayName = user?.displayName ?? "Aria";
+    final email = user?.email ?? "aria@example.com";
+    final mascotId = user?.avatarMascotId ?? "donkey";
+
     return Scaffold(
       backgroundColor: AppColors.warmCream,
       appBar: const DonkeyTopBar(
@@ -39,14 +47,14 @@ class SettingsScreen extends StatelessWidget {
                     border: Border.all(color: AppColors.borderSoft, width: 1.2),
                     boxShadow: AppShadows.soft,
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
                       DonkeyAvatar(
-                        mascotId: 'donkey',
+                        mascotId: mascotId,
                         size: 52,
                         borderRadius: AppRadius.r16,
                       ),
-                      SizedBox(width: 14),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,29 +62,33 @@ class SettingsScreen extends StatelessWidget {
                             Row(
                               children: [
                                 Text(
-                                  "Aria",
-                                  style: TextStyle(
+                                  displayName,
+                                  style: const TextStyle(
                                     fontWeight: FontWeight.w900,
                                     fontSize: 17,
                                     color: AppColors.textDark,
                                   ),
                                 ),
-                                SizedBox(width: 8),
-                                DonkeyBadge(
-                                  text: "Streak 🔥 5",
+                                const SizedBox(width: 8),
+                                const DonkeyBadge(
+                                  text: "5 Day Streak 🔥",
                                   type: DonkeyBadgeType.warning,
                                 ),
                               ],
                             ),
-                            SizedBox(height: 2),
+                            const SizedBox(height: 3),
                             Text(
-                              "aria@donkey.app · Tap for Stats",
-                              style: TextStyle(fontSize: 12, color: AppColors.warmBrownLight),
+                              email,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.warmBrownLight,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      Icon(Icons.chevron_right_rounded, color: AppColors.warmBrownSubtle),
+                      const Icon(Icons.chevron_right_rounded, color: AppColors.warmBrownSubtle, size: 22),
                     ],
                   ),
                 ),
@@ -168,6 +180,41 @@ class SettingsScreen extends StatelessWidget {
                     subtitle: "Version 1.0.0 • Made with 💙",
                     onTap: () {},
                   ),
+                  _SettingsTile(
+                    icon: Icons.logout_rounded,
+                    title: "Log Out",
+                    isDanger: true,
+                    onTap: () {
+                      showDialog(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r24)),
+                          backgroundColor: AppColors.warmCream,
+                          title: const Text(
+                            "Log out of Donkey? 🫏",
+                            style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.warmBrown, fontSize: 18),
+                          ),
+                          content: const Text(
+                            "Your little companions will be waiting for your return! 🌸",
+                            style: TextStyle(fontSize: 13, color: AppColors.warmBrownLight),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text("Stay", style: TextStyle(color: AppColors.warmBrownLight, fontWeight: FontWeight.w600)),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                Navigator.pop(ctx);
+                                context.read<AuthRepository>().signOut();
+                              },
+                              child: const Text("Log Out", style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w800)),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ],
               ),
               const SizedBox(height: 100),
@@ -205,12 +252,14 @@ class _SettingsTile extends StatelessWidget {
   final String title;
   final String? subtitle;
   final VoidCallback onTap;
+  final bool isDanger;
 
   const _SettingsTile({
     required this.icon,
     required this.title,
     this.subtitle,
     required this.onTap,
+    this.isDanger = false,
   });
 
   @override
@@ -220,14 +269,18 @@ class _SettingsTile extends StatelessWidget {
         width: 36,
         height: 36,
         decoration: BoxDecoration(
-          color: AppColors.donkeyBlueLight,
+          color: isDanger ? AppColors.dangerLight : AppColors.donkeyBlueLight,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(icon, color: AppColors.donkeyBlue, size: 20),
+        child: Icon(icon, color: isDanger ? AppColors.danger : AppColors.donkeyBlue, size: 20),
       ),
       title: Text(
         title,
-        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppColors.textDark),
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          fontSize: 14,
+          color: isDanger ? AppColors.danger : AppColors.textDark,
+        ),
       ),
       subtitle: subtitle != null
           ? Text(

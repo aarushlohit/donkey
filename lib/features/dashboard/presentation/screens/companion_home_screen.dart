@@ -21,10 +21,22 @@ class CompanionHomeScreen extends StatelessWidget {
     this.onOpenSchedule,
   });
 
+  String _greetingForHour(int hour) {
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  String _greetingEmoji(int hour) {
+    if (hour < 12) return '☀️';
+    if (hour < 17) return '🌤️';
+    return '🌙';
+  }
+
   @override
   Widget build(BuildContext context) {
     final authRepo = context.watch<AuthRepository>();
-    final userName = authRepo.currentUser?.displayName ?? 'Aria';
+    final userName = authRepo.currentUser?.displayName ?? 'Friend';
     final userMascotId = authRepo.currentUser?.avatarMascotId ?? 'donkey';
     final mascot = MascotRegistry.getById(userMascotId);
 
@@ -34,13 +46,17 @@ class CompanionHomeScreen extends StatelessWidget {
     final completedCount = todayTasks.where((t) => t.isCompleted).length;
     final progress = totalCount == 0 ? 0.0 : completedCount / totalCount;
 
+    final hour = DateTime.now().hour;
+    final greeting = _greetingForHour(hour);
+    final emoji = _greetingEmoji(hour);
+
     return Scaffold(
       backgroundColor: AppColors.warmCream,
-      appBar: const DonkeyTopBar(
+      appBar: DonkeyTopBar(
         title: 'DONKEY',
         isRootHeader: true,
         showNotificationBell: true,
-        hasUnreadNotifications: true,
+        hasUnreadNotifications: todayTasks.isNotEmpty && completedCount < totalCount,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -53,7 +69,7 @@ class CompanionHomeScreen extends StatelessWidget {
             children: [
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Good morning, $userName! ☀️',
+                '$greeting, $userName! $emoji',
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -77,8 +93,8 @@ class CompanionHomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
               DonkeySectionHeader(
-                title: "TODAY'S LITTLE THINGS",
-                actionLabel: onOpenSchedule != null ? "See all" : null,
+                title: 'UPCOMING REMINDERS',
+                actionLabel: onOpenSchedule != null ? 'See all' : null,
                 onAction: onOpenSchedule,
               ),
               const SizedBox(height: 12),
@@ -142,7 +158,8 @@ class _HeroMascotCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const heroQuote = "One little step at a time.\nConquering today with you!";
+    // Companion-aware hero quote
+    final heroQuote = _getHeroQuote(mascot.id);
 
     return GestureDetector(
       onTap: onTap,
@@ -164,7 +181,7 @@ class _HeroMascotCard extends StatelessWidget {
 
             if (isWide) {
               return Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(18),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -177,33 +194,33 @@ class _HeroMascotCard extends StatelessWidget {
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
+                              horizontal: 12,
+                              vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.donkeyBlueLight,
+                              color: mascot.lightColor,
                               borderRadius: BorderRadius.circular(AppRadius.pill),
                             ),
-                            child: const Text(
-                              'Donkey says 💗',
+                            child: Text(
+                              '${mascot.name} says 💗',
                               style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.donkeyBlue,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: mascot.primaryColor,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          const Text(
-                            '"$heroQuote" 🫏💗',
-                            style: TextStyle(
-                              fontSize: 14,
+                          const SizedBox(height: 12),
+                          Text(
+                            '"$heroQuote"',
+                            style: const TextStyle(
+                              fontSize: 15,
                               fontWeight: FontWeight.w800,
                               color: AppColors.warmBrown,
                               height: 1.35,
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
                           const Text(
                             'Your tiny friend is here. 🌸',
                             style: TextStyle(
@@ -215,13 +232,13 @@ class _HeroMascotCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 16),
 
-                    // Right: Complete dashboard.png scene
+                    // Right: Complete dashboard scene
                     Expanded(
-                      flex: 5,
+                      flex: 6,
                       child: SizedBox(
-                        height: 165,
+                        height: 185,
                         child: Image.asset(
                           'assets/mascots/dashboard.png',
                           fit: BoxFit.contain,
@@ -237,41 +254,41 @@ class _HeroMascotCard extends StatelessWidget {
 
             // Compact/Narrow phone layout
             return Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
+                      horizontal: 12,
+                      vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.donkeyBlueLight,
+                      color: mascot.lightColor,
                       borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
-                    child: const Text(
-                      'Donkey says 💗',
+                    child: Text(
+                      '${mascot.name} says 💗',
                       style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.donkeyBlue,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: mascot.primaryColor,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    '"$heroQuote" 🫏💗',
-                    style: TextStyle(
-                      fontSize: 13,
+                  const SizedBox(height: 10),
+                  Text(
+                    '"$heroQuote"',
+                    style: const TextStyle(
+                      fontSize: 14,
                       fontWeight: FontWeight.w800,
                       color: AppColors.warmBrown,
                       height: 1.35,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   SizedBox(
-                    height: 150,
+                    height: 180,
                     width: double.infinity,
                     child: Image.asset(
                       'assets/mascots/dashboard.png',
@@ -279,11 +296,11 @@ class _HeroMascotCard extends StatelessWidget {
                       semanticLabel: 'Donkey study room dashboard illustration',
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   const Text(
                     'Your tiny friend is here. 🌸',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: AppColors.warmBrownLight,
                       fontWeight: FontWeight.w600,
                     ),
@@ -296,6 +313,22 @@ class _HeroMascotCard extends StatelessWidget {
       ),
     );
   }
+
+  String _getHeroQuote(String mascotId) {
+    switch (mascotId) {
+      case 'mimi':
+        return 'Stay curious, stay clever!\nOne task at a time. 📚';
+      case 'mochi':
+        return 'Take it slow and steady.\nYou\'re doing amazing! 🍵';
+      case 'bunny':
+        return 'Breathe in. Breathe out.\nYou\'ve got this! 🌿';
+      case 'panda':
+        return 'Rest when you need to.\nProgress is progress! 🐼';
+      case 'puppy':
+        return 'Let\'s go! Every step counts.\nYou\'re unstoppable! 🏃';
+      case 'donkey':
+      default:
+        return 'One little step at a time.\nConquering today with you! 🫏';
+    }
+  }
 }
-
-

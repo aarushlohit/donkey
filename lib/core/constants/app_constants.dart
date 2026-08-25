@@ -15,6 +15,7 @@ class AppConstants {
   // Local Storage Keys
   static const String keyUserRole = "donkey_user_role"; // "companion" or "controller"
   static const String keySelectedMascot = "donkey_selected_mascot";
+  static const String keyHasCompletedOnboarding = "donkey_has_completed_onboarding";
   static const String keySoundEnabled = "donkey_sound_enabled";
   static const String keyVibrationEnabled = "donkey_vibration_enabled";
   static const String keyThemeMode = "donkey_theme_mode";

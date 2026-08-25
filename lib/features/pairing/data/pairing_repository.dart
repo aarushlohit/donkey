@@ -9,12 +9,13 @@ import 'package:donkey/core/constants/app_constants.dart';
 
 class PairingRepository extends ChangeNotifier {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final String _currentUserId;
-  final String _currentUserName;
+  String _currentUserId;
+  String _currentUserName;
   
   PairingSession? _activeSession;
   List<PairingSession> _activePairings = [];
   RemotePermissions _myPermissions = const RemotePermissions();
+  StreamSubscription? _pairingsSubscription;
 
   PairingRepository({
     String currentUserId = "demo_user",
@@ -24,13 +25,22 @@ class PairingRepository extends ChangeNotifier {
     _listenToPairings();
   }
 
+  void updateUser({required String userId, required String userName}) {
+    if (_currentUserId == userId && _currentUserName == userName) return;
+    _pairingsSubscription?.cancel();
+    _currentUserId = userId;
+    _currentUserName = userName;
+    _activePairings = [];
+    _listenToPairings();
+  }
+
   PairingSession? get activeSession => _activeSession;
   List<PairingSession> get activePairings => List.unmodifiable(_activePairings);
   RemotePermissions get myPermissions => _myPermissions;
 
   void _listenToPairings() {
-    if (_currentUserId.isEmpty) return;
-    _firestore
+    if (_currentUserId.isEmpty || _currentUserId == "demo_user") return;
+    _pairingsSubscription = _firestore
         .collection("users")
         .doc(_currentUserId)
         .collection("pairings")

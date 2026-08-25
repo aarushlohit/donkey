@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/mascots/data/mascot_registry.dart';
-import 'package:donkey/features/pairing/domain/models/circle_connection.dart';
+import 'package:donkey/features/pairing/data/pairing_repository.dart';
+import 'package:donkey/features/pairing/domain/models/pairing_session.dart';
 import 'package:donkey/features/pairing/presentation/screens/pairing_screen.dart';
 import 'package:donkey/features/pairing/presentation/screens/circle_permissions_screen.dart';
 import 'package:donkey/features/controller/presentation/screens/send_remote_reminder_screen.dart';
@@ -15,26 +17,8 @@ class CircleScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final connections = [
-      CircleConnection(
-        id: '1',
-        name: 'Alex',
-        avatarMascotId: 'mimi',
-        status: ConnectionStatus.active,
-      ),
-      CircleConnection(
-        id: '2',
-        name: 'Riya',
-        avatarMascotId: 'bunny',
-        status: ConnectionStatus.active,
-      ),
-      CircleConnection(
-        id: '3',
-        name: 'Sam',
-        avatarMascotId: 'panda',
-        status: ConnectionStatus.pending,
-      ),
-    ];
+    final pairingRepo = context.watch<PairingRepository>();
+    final connections = pairingRepo.activePairings;
 
     return Scaffold(
       backgroundColor: AppColors.warmCream,
@@ -47,7 +31,7 @@ class CircleScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Info banner — "People you trust"
+              // ── Info Banner ───────────────────────────────────────────
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -100,7 +84,7 @@ class CircleScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // Section header
+              // ── Section Header ─────────────────────────────────────────
               const Text(
                 'ACTIVE CIRCLE',
                 style: TextStyle(
@@ -112,92 +96,76 @@ class CircleScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-              // Member cards
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: connections.length,
-                separatorBuilder: (context2, index2) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final item = connections[index];
-                  final isActive = item.status == ConnectionStatus.active;
-
-                  return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: AppColors.cardSurface,
-                      borderRadius: BorderRadius.circular(AppRadius.r20),
-                      border: Border.all(color: AppColors.borderSoft, width: 1.2),
-                      boxShadow: AppShadows.soft,
+              // ── Empty State ─────────────────────────────────────────────
+              if (connections.isEmpty) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardSurface,
+                    borderRadius: BorderRadius.circular(AppRadius.r20),
+                    border: Border.all(
+                      color: AppColors.borderSoft,
+                      width: 1.2,
                     ),
-                    child: Row(
-                      children: [
-                        DonkeyAvatar(
-                          mascotId: item.mascotId,
-                          size: 50,
-                          borderRadius: AppRadius.r16,
+                    boxShadow: AppShadows.soft,
+                  ),
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        width: 100,
+                        height: 100,
+                        child: Image.asset(
+                          MascotRegistry.mimi.assetForState('idle'),
+                          fit: BoxFit.contain,
+                          semanticLabel: 'Mimi cat mascot — looking for friends',
                         ),
-                        const SizedBox(width: 12),
-
-                        // Name + status
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                item.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 15,
-                                  color: AppColors.textDark,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              DonkeyBadge(
-                                text: isActive ? 'Active' : 'Pending',
-                                type: isActive ? DonkeyBadgeType.success : DonkeyBadgeType.warning,
-                              ),
-                            ],
-                          ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Your circle is empty!',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.warmBrown,
                         ),
-                        const SizedBox(width: 8),
-
-                        // Actions
-                        if (isActive)
-                          IconButton(
-                            icon: const Icon(Icons.send_rounded, color: AppColors.donkeyBlue, size: 20),
-                            onPressed: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => SendRemoteReminderScreen(recipientName: item.name),
-                                ),
-                              );
-                            },
-                          ),
-                        IconButton(
-                          icon: const Icon(Icons.settings_outlined, color: AppColors.warmBrownLight, size: 20),
-                          onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => CirclePermissionsScreen(userName: item.name),
-                              ),
-                            );
-                          },
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Share your pairing code with someone\ntrusted to add them to your circle. 🌸',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.warmBrownLight,
+                          height: 1.4,
                         ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else ...[
+                // ── Live Connection Cards ─────────────────────────────────
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: connections.length,
+                  separatorBuilder: (context2, index2) =>
+                      const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final session = connections[index];
+                    return _CircleConnectionCard(session: session);
+                  },
+                ),
+              ],
               const SizedBox(height: 24),
 
-              // Connect button
+              // ── Connect Button ─────────────────────────────────────────
               DonkeyButton.outline(
-                text: 'Connect someone new 🌸',
+                text: '+ Connect someone new 🌸',
                 onPressed: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PairingScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const PairingScreen(),
+                    ),
                   );
                 },
                 height: 52,
@@ -211,3 +179,90 @@ class CircleScreen extends StatelessWidget {
   }
 }
 
+// ─── Single Connection Card ─────────────────────────────────────────────────
+
+class _CircleConnectionCard extends StatelessWidget {
+  final PairingSession session;
+
+  const _CircleConnectionCard({required this.session});
+
+  @override
+  Widget build(BuildContext context) {
+    final isActive = session.isActive;
+    // Use a default mascot for pairing sessions that don't track mascot choice
+    const mascotId = 'mimi';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.cardSurface,
+        borderRadius: BorderRadius.circular(AppRadius.r20),
+        border: Border.all(color: AppColors.borderSoft, width: 1.2),
+        boxShadow: AppShadows.soft,
+      ),
+      child: Row(
+        children: [
+          DonkeyAvatar(
+            mascotId: mascotId,
+            size: 50,
+            borderRadius: AppRadius.r16,
+          ),
+          const SizedBox(width: 12),
+
+          // Name + status
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  session.controllerName,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: AppColors.textDark,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                DonkeyBadge(
+                  text: isActive ? 'ACTIVE' : session.status,
+                  type: isActive
+                      ? DonkeyBadgeType.success
+                      : DonkeyBadgeType.warning,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          // Send reminder button (active only)
+          if (isActive)
+            IconButton(
+              icon: const Icon(Icons.send_rounded, color: AppColors.donkeyBlue, size: 20),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => SendRemoteReminderScreen(
+                      recipientName: session.controllerName,
+                    ),
+                  ),
+                );
+              },
+            ),
+          IconButton(
+            icon: const Icon(Icons.settings_outlined, color: AppColors.warmBrownLight, size: 20),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => CirclePermissionsScreen(
+                    userName: session.controllerName,
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}

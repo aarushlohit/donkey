@@ -1,58 +1,28 @@
 import 'package:flutter/material.dart';
-import 'package:donkey/core/theme/design_tokens.dart';
-import 'package:donkey/features/mascots/data/mascot_registry.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:donkey/shared/widgets/donkey_button.dart';
 
-class SplashScreen extends StatefulWidget {
-  final VoidCallback onFinish;
+class SplashScreen extends StatelessWidget {
+  final VoidCallback onSignUp;
+  final VoidCallback onLogin;
 
-  const SplashScreen({super.key, required this.onFinish});
-
-  @override
-  State<SplashScreen> createState() => _SplashScreenState();
-}
-
-class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  late Animation<double> _fadeAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-    _scaleAnimation = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutBack,
-    );
-    _fadeAnimation = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeIn,
-    );
-    _controller.forward();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  const SplashScreen({
+    super.key,
+    required this.onSignUp,
+    required this.onLogin,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final mascot = MascotRegistry.donkey;
-
     return Scaffold(
       backgroundColor: const Color(0xFFDFF0FA),
       body: Stack(
         children: [
-          // Background Welcome Scene
+          // ── Background Welcome Scene (Contains the Illustrated Donkey Mascot) ──
           Positioned.fill(
             child: Image.asset(
-              "assets/mascots/welcomescreen.png",
+              'assets/mascots/welcomescreen.png',
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) {
                 return Container(
@@ -72,85 +42,85 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
             ),
           ),
 
-          // Safe Area Content Overlay
+          // ── Safe Area Overlay ──
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Top Title & Tagline
-                  FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: Column(
-                      children: [
-                        const SizedBox(height: 12),
-                        Text(
-                          "DONKEY",
-                          style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                            fontSize: 40,
-                            letterSpacing: 2.5,
-                            color: AppColors.warmBrown,
-                            fontWeight: FontWeight.w900,
-                          ),
+                  // ── Top: Jungle/Storybook Theme Big Brown DONKEY Title ──
+                  Column(
+                    children: [
+                      const SizedBox(height: 16),
+                      Text(
+                        'DONKEY',
+                        style: GoogleFonts.fredoka(
+                          fontSize: 54,
+                          letterSpacing: 3.0,
+                          color: const Color(0xFF5D3A1A),
+                          fontWeight: FontWeight.w700,
+                          shadows: [
+                            Shadow(
+                              color: const Color(0x304A2E1B),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          "Tiny friends. Big reminders.",
-                          style: TextStyle(
-                            color: AppColors.warmBrownLight,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                          ),
+                      )
+                          .animate()
+                          .fadeIn(duration: 600.ms, delay: 100.ms)
+                          .slideY(begin: -0.25, end: 0, duration: 600.ms, delay: 100.ms, curve: Curves.easeOutCubic),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Tiny friends. Big reminders.',
+                        style: GoogleFonts.quicksand(
+                          color: const Color(0xFF795548),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          letterSpacing: 0.2,
                         ),
-                      ],
-                    ),
+                      )
+                          .animate()
+                          .fadeIn(duration: 500.ms, delay: 350.ms),
+                    ],
                   ),
 
-                  // Center Mascot Pop
-                  Expanded(
-                    child: Center(
-                      child: ScaleTransition(
-                        scale: _scaleAnimation,
-                        child: SizedBox(
-                          width: 220,
-                          height: 220,
-                          child: Image.asset(
-                            mascot.assetForState("idle"),
-                            fit: BoxFit.contain,
-                            semanticLabel: "DONKEY mascot",
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  // ── Center space is kept open for the illustrated background donkey ──
+                  const Spacer(),
 
-                  // Bottom Action Buttons
-                  FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: Column(
-                      children: [
-                        DonkeyButton(
-                          text: "Let's Begin",
-                          onPressed: widget.onFinish,
-                          height: 56,
-                          fontSize: 17,
-                        ),
-                        const SizedBox(height: 14),
-                        GestureDetector(
-                          onTap: widget.onFinish,
-                          child: const Text(
-                            "I already have an account",
-                            style: TextStyle(
-                              color: AppColors.warmBrownLight,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
+                  // ── Bottom: Action Buttons ──
+                  Column(
+                    children: [
+                      DonkeyButton(
+                        text: "Let's Begin",
+                        onPressed: onSignUp,
+                        height: 56,
+                        fontSize: 17,
+                      )
+                          .animate()
+                          .fadeIn(duration: 500.ms, delay: 500.ms)
+                          .slideY(begin: 0.3, end: 0, duration: 500.ms, delay: 500.ms, curve: Curves.easeOutCubic),
+                      const SizedBox(height: 14),
+                      GestureDetector(
+                        onTap: onLogin,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                          child: Text(
+                            'I already have an account',
+                            style: GoogleFonts.quicksand(
+                              color: const Color(0xFF5D3A1A),
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                      ],
-                    ),
+                      )
+                          .animate()
+                          .fadeIn(duration: 500.ms, delay: 650.ms),
+                      const SizedBox(height: 10),
+                    ],
                   ),
                 ],
               ),
@@ -161,4 +131,3 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     );
   }
 }
-
