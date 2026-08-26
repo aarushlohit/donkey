@@ -92,6 +92,25 @@ class _SignupScreenState extends State<SignupScreen> {
     }
   }
 
+  Future<void> _handleGoogleSignIn() async {
+    setState(() => _isLoading = true);
+    try {
+      final authRepo = context.read<AuthRepository>();
+      await authRepo.signInWithGoogle();
+      if (mounted) {
+        widget.onSignupSuccess();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = "Google Sign-In failed: ${e.toString()}");
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -327,11 +346,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
                             // Single Full-Width Google Sign-In Button
                             _googleButton(
-                              onTap: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text("Google Sign-In ready! 🌸")),
-                                );
-                              },
+                              onTap: _handleGoogleSignIn,
                             ),
                             const SizedBox(height: 18),
 

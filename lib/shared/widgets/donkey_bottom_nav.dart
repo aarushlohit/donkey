@@ -37,45 +37,37 @@ class DonkeyBottomNav extends StatelessWidget {
           ],
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _NavTab(
-                icon: Icons.home_rounded,
+                icon: Icons.home_outlined,
                 selectedIcon: Icons.home_rounded,
                 label: "Home",
                 isSelected: currentIndex == 0,
                 onTap: () => onTap(0),
               ),
               _NavTab(
-                icon: Icons.add_rounded,
-                selectedIcon: Icons.add_rounded,
-                label: "Add",
-                isSelected: false,
-                isCenterAdd: true,
-                onTap: () => onTap(1),
-              ),
-              _NavTab(
                 icon: Icons.calendar_today_outlined,
                 selectedIcon: Icons.calendar_month_rounded,
                 label: "Schedule",
-                isSelected: currentIndex == 2,
-                onTap: () => onTap(2),
+                isSelected: currentIndex == 1,
+                onTap: () => onTap(1),
               ),
               _NavTab(
                 icon: Icons.people_outline_rounded,
                 selectedIcon: Icons.people_rounded,
                 label: "Circle",
-                isSelected: currentIndex == 3,
-                onTap: () => onTap(3),
+                isSelected: currentIndex == 2,
+                onTap: () => onTap(2),
               ),
               _NavTab(
                 icon: Icons.settings_outlined,
                 selectedIcon: Icons.settings_rounded,
                 label: "Settings",
-                isSelected: currentIndex == 4,
-                onTap: () => onTap(4),
+                isSelected: currentIndex == 3,
+                onTap: () => onTap(3),
               ),
             ],
           ),
@@ -90,7 +82,6 @@ class _NavTab extends StatelessWidget {
   final IconData selectedIcon;
   final String label;
   final bool isSelected;
-  final bool isCenterAdd;
   final VoidCallback onTap;
 
   const _NavTab({
@@ -98,50 +89,11 @@ class _NavTab extends StatelessWidget {
     required this.selectedIcon,
     required this.label,
     required this.isSelected,
-    this.isCenterAdd = false,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (isCenterAdd) {
-      return Expanded(
-        child: GestureDetector(
-          onTap: onTap,
-          behavior: HitTestBehavior.opaque,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF7CB5EC), Color(0xFF5A9BE4)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  shape: BoxShape.circle,
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x335A9BE4),
-                      blurRadius: 10,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.add_rounded,
-                  size: 24,
-                  color: Colors.white,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -151,7 +103,7 @@ class _NavTab extends StatelessWidget {
           children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               decoration: BoxDecoration(
                 color: isSelected ? const Color(0xFFEAF4FF) : Colors.transparent,
                 borderRadius: BorderRadius.circular(16),

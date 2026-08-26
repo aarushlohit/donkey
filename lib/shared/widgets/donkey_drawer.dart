@@ -118,8 +118,6 @@ class DonkeyDrawer extends StatelessWidget {
                       Navigator.pop(context);
                       if (onOpenCreateTask != null) {
                         onOpenCreateTask!();
-                      } else {
-                        onNavigateTab(1);
                       }
                     },
                   ),
@@ -128,7 +126,7 @@ class DonkeyDrawer extends StatelessWidget {
                     title: "Schedule",
                     onTap: () {
                       Navigator.pop(context);
-                      onNavigateTab(2);
+                      onNavigateTab(1);
                     },
                   ),
                   _drawerTile(
@@ -136,7 +134,7 @@ class DonkeyDrawer extends StatelessWidget {
                     title: "Donkey Circle",
                     onTap: () {
                       Navigator.pop(context);
-                      onNavigateTab(3);
+                      onNavigateTab(2);
                     },
                   ),
                   _drawerTile(
@@ -154,7 +152,7 @@ class DonkeyDrawer extends StatelessWidget {
                     title: "Settings",
                     onTap: () {
                       Navigator.pop(context);
-                      onNavigateTab(4);
+                      onNavigateTab(3);
                     },
                   ),
                 ],

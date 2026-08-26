@@ -200,10 +200,12 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     final screens = [
       CompanionHomeScreen(
         onOpenCreateTask: _openCreateTaskSheet,
-        onOpenSchedule: () => setState(() => _currentIndex = 2),
-        onNavigateTab: (idx) => setState(() => _currentIndex = idx),
+        onOpenSchedule: () => setState(() => _currentIndex = 1),
+        onNavigateTab: (idx) {
+          final targetIdx = idx > 1 ? idx - 1 : idx;
+          setState(() => _currentIndex = targetIdx.clamp(0, 3));
+        },
       ),
-      const SizedBox.shrink(),
       ScheduleScreen(
         onOpenCreateTask: _openCreateTaskSheet,
       ),
@@ -220,13 +222,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             body: Row(
               children: [
                 NavigationRail(
-                  selectedIndex: _currentIndex == 1 ? 0 : _currentIndex,
+                  selectedIndex: _currentIndex,
                   onDestinationSelected: (index) {
-                    if (index == 1) {
-                      _openCreateTaskSheet();
-                    } else {
-                      setState(() => _currentIndex = index);
-                    }
+                    setState(() => _currentIndex = index);
                   },
                   labelType: NavigationRailLabelType.all,
                   backgroundColor: AppColors.ivorySurface,
@@ -247,11 +245,6 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                       label: Text("Home"),
                     ),
                     NavigationRailDestination(
-                      icon: Icon(Icons.add_circle_outline_rounded),
-                      selectedIcon: Icon(Icons.add_circle_rounded),
-                      label: Text("Add"),
-                    ),
-                    NavigationRailDestination(
                       icon: Icon(Icons.calendar_month_outlined),
                       selectedIcon: Icon(Icons.calendar_month_rounded),
                       label: Text("Schedule"),
@@ -269,7 +262,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                   ],
                 ),
                 const VerticalDivider(width: 1, color: AppColors.borderSoft),
-                Expanded(child: screens[_currentIndex == 1 ? 0 : _currentIndex]),
+                Expanded(child: screens[_currentIndex]),
               ],
             ),
           );
@@ -277,15 +270,11 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
         return Scaffold(
           extendBody: true,
-          body: screens[_currentIndex == 1 ? 0 : _currentIndex],
+          body: screens[_currentIndex],
           bottomNavigationBar: DonkeyBottomNav(
-            currentIndex: _currentIndex == 1 ? 0 : _currentIndex,
+            currentIndex: _currentIndex,
             onTap: (index) {
-              if (index == 1) {
-                _openCreateTaskSheet();
-              } else {
-                setState(() => _currentIndex = index);
-              }
+              setState(() => _currentIndex = index);
             },
           ),
         );

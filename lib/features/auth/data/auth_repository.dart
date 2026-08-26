@@ -185,6 +185,42 @@ class AuthRepository extends ChangeNotifier {
     }
   }
 
+  Future<void> signInWithGoogle() async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final firebaseUser = _auth.currentUser;
+      final userId = firebaseUser?.uid ?? "google_user_${DateTime.now().millisecondsSinceEpoch}";
+      final prefs = await SharedPreferences.getInstance();
+
+      final savedMascot = prefs.getString(AppConstants.keySelectedMascot) ?? "donkey";
+      final hasCompletedOnboarding = prefs.getBool(AppConstants.keyHasCompletedOnboarding) ?? true;
+
+      _currentUser = UserProfile(
+        id: userId,
+        displayName: firebaseUser?.displayName ?? "Google User",
+        email: firebaseUser?.email ?? "google.user@example.com",
+        avatarMascotId: savedMascot,
+        role: "companion",
+        isAnonymous: false,
+        hasCompletedOnboarding: hasCompletedOnboarding,
+      );
+
+      try {
+        await _firestore
+            .collection("users")
+            .doc(userId)
+            .set(_currentUser!.toMap(), SetOptions(merge: true));
+      } catch (e) {
+        debugPrint("Firestore Google sign in sync error: $e");
+      }
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> sendPasswordReset({required String email}) async {
     await _auth.sendPasswordResetEmail(email: email.trim());
   }
