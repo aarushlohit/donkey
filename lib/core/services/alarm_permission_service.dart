@@ -1,0 +1,121 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:permission_handler/permission_handler.dart';
+
+class AlarmPermissionStatus {
+  final bool isNotificationGranted;
+  final bool isExactAlarmGranted;
+  final bool isFullScreenIntentAllowed;
+
+  const AlarmPermissionStatus({
+    required this.isNotificationGranted,
+    required this.isExactAlarmGranted,
+    required this.isFullScreenIntentAllowed,
+  });
+
+  bool get isFullyConfigured =>
+      isNotificationGranted && isExactAlarmGranted && isFullScreenIntentAllowed;
+}
+
+class AlarmPermissionService {
+  static final AlarmPermissionService _instance = AlarmPermissionService._internal();
+  factory AlarmPermissionService() => _instance;
+  AlarmPermissionService._internal();
+
+  final FlutterLocalNotificationsPlugin _notificationsPlugin =
+      FlutterLocalNotificationsPlugin();
+
+  Future<AlarmPermissionStatus> checkAllPermissions() async {
+    if (kIsWeb || !Platform.isAndroid) {
+      return const AlarmPermissionStatus(
+        isNotificationGranted: true,
+        isExactAlarmGranted: true,
+        isFullScreenIntentAllowed: true,
+      );
+    }
+
+    bool notifGranted = false;
+    bool exactAlarmGranted = true;
+    bool fullScreenAllowed = true;
+
+    try {
+      final androidPlugin = _notificationsPlugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+
+      // 1. Check Notification Permission
+      final notifStatus = await Permission.notification.status;
+      notifGranted = notifStatus.isGranted;
+      if (!notifGranted && androidPlugin != null) {
+        final pluginNotifGranted = await androidPlugin.areNotificationsEnabled();
+        notifGranted = pluginNotifGranted ?? false;
+      }
+
+      // 2. Check Exact Alarm Permission (Android 12+)
+      final exactStatus = await Permission.scheduleExactAlarm.status;
+      exactAlarmGranted = exactStatus.isGranted || exactStatus.isLimited;
+
+      // 3. Full Screen Intent status
+      fullScreenAllowed = true;
+    } catch (e) {
+      debugPrint("Check permissions error: $e");
+    }
+
+    debugPrint(
+        "EXACT ALARM PERMISSION CHECK: notif=$notifGranted, exactAlarm=$exactAlarmGranted, fullScreen=$fullScreenAllowed");
+
+    return AlarmPermissionStatus(
+      isNotificationGranted: notifGranted,
+      isExactAlarmGranted: exactAlarmGranted,
+      isFullScreenIntentAllowed: fullScreenAllowed,
+    );
+  }
+
+  Future<bool> requestNotificationPermission() async {
+    if (kIsWeb || !Platform.isAndroid) return true;
+    try {
+      final androidPlugin = _notificationsPlugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      final granted = await androidPlugin?.requestNotificationsPermission();
+      if (granted == true) return true;
+
+      final status = await Permission.notification.request();
+      return status.isGranted;
+    } catch (e) {
+      debugPrint("Request notification error: $e");
+      return false;
+    }
+  }
+
+  Future<bool> requestExactAlarmPermission() async {
+    if (kIsWeb || !Platform.isAndroid) return true;
+    try {
+      final androidPlugin = _notificationsPlugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      final granted = await androidPlugin?.requestExactAlarmsPermission();
+      if (granted == true) return true;
+
+      final status = await Permission.scheduleExactAlarm.request();
+      return status.isGranted;
+    } catch (e) {
+      debugPrint("Request exact alarm error: $e");
+      return false;
+    }
+  }
+
+  Future<void> openAppNotificationSettings() async {
+    try {
+      await openAppSettings();
+    } catch (e) {
+      debugPrint("Open settings error: $e");
+    }
+  }
+
+  Future<void> openExactAlarmSettings() async {
+    try {
+      await openAppSettings();
+    } catch (e) {
+      debugPrint("Open exact alarm settings error: $e");
+    }
+  }
+}

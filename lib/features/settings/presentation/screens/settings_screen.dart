@@ -8,6 +8,7 @@ import 'package:donkey/features/pairing/presentation/screens/circle_screen.dart'
 import 'package:donkey/features/pairing/presentation/screens/circle_activity_sharing_screen.dart';
 import 'package:donkey/features/achievements/presentation/screens/achievements_screen.dart';
 import 'package:donkey/features/settings/presentation/screens/notification_settings_screen.dart';
+import 'package:donkey/features/settings/presentation/screens/alarm_setup_screen.dart';
 import 'package:donkey/shared/widgets/donkey_avatar.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -158,6 +159,16 @@ class SettingsScreen extends StatelessWidget {
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const ProfileStatsScreen()),
+                      );
+                    },
+                  ),
+                  _SettingsTile(
+                    icon: Icons.alarm_on_rounded,
+                    title: "Make Donkey Reliable ⏰",
+                    subtitle: "Alarm permissions & 10s test pipeline",
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const AlarmSetupScreen()),
                       );
                     },
                   ),

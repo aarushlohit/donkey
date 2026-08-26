@@ -10,6 +10,8 @@ class AestheticButton extends StatelessWidget {
   final bool isFullWidth;
   final bool isOutlined;
   final IconData? icon;
+  final double? height;
+  final double? fontSize;
 
   const AestheticButton({
     super.key,
@@ -22,6 +24,8 @@ class AestheticButton extends StatelessWidget {
     this.isFullWidth = true,
     this.isOutlined = false,
     this.icon,
+    this.height,
+    this.fontSize,
   }) : text = text ?? label ?? "";
 
   @override
@@ -35,7 +39,8 @@ class AestheticButton extends StatelessWidget {
       isLoading: isLoading,
       isFullWidth: isFullWidth,
       icon: icon,
+      height: height ?? 52,
+      fontSize: fontSize ?? 16,
     );
   }
 }
-

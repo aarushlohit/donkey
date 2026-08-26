@@ -21,7 +21,10 @@ import 'package:donkey/features/tasks/presentation/screens/create_task_sheet.dar
 import 'package:donkey/features/schedule/presentation/screens/schedule_screen.dart';
 import 'package:donkey/features/pairing/presentation/screens/circle_screen.dart';
 import 'package:donkey/features/settings/presentation/screens/settings_screen.dart';
+import 'package:donkey/features/alarms/presentation/screens/alarm_screen.dart';
 import 'package:donkey/shared/widgets/donkey_bottom_nav.dart';
+
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,7 +37,17 @@ void main() async {
     debugPrint("Firebase init note: $e");
   }
 
-  await NotificationService().initialize();
+  await NotificationService().initialize(
+    onActionSelected: (taskId, action) {
+      if (taskId.isNotEmpty) {
+        appNavigatorKey.currentState?.push(
+          MaterialPageRoute(
+            builder: (_) => AlarmScreen(taskId: taskId),
+          ),
+        );
+      }
+    },
+  );
 
   runApp(const DonkeyApp());
 }
@@ -73,6 +86,7 @@ class DonkeyApp extends StatelessWidget {
         ),
       ],
       child: MaterialApp(
+        navigatorKey: appNavigatorKey,
         title: 'DONKEY',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
