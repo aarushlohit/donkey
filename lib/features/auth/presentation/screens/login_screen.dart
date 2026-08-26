@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/auth/data/auth_repository.dart';
 import 'package:donkey/shared/widgets/donkey_button.dart';
+import 'package:donkey/shared/widgets/google_logo.dart';
 
 class LoginScreen extends StatefulWidget {
   final VoidCallback onSignUpTap;
@@ -181,10 +182,10 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          // ── Background Countryside Artwork (Mockup Source of Truth) ──
+          // ── Background Countryside Artwork (Official clean background) ──
           Positioned.fill(
             child: Image.asset(
-              'assets/mascots/login_bg.jpg',
+              'assets/mascots/login.png',
               fit: BoxFit.cover,
               alignment: Alignment.center,
               errorBuilder: (context, error, stackTrace) => Container(
@@ -490,9 +491,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               children: [
                                 Expanded(
                                   child: _socialButton(
-                                    icon: Icons.g_mobiledata_rounded,
+                                    iconWidget: const GoogleLogoWidget(size: 20),
                                     label: "Google",
-                                    iconColor: const Color(0xFFEA4335),
                                     onTap: () {
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         const SnackBar(content: Text("Google Sign-In ready! 🌸")),
@@ -503,9 +503,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: _socialButton(
-                                    icon: Icons.apple_rounded,
+                                    iconWidget: const Icon(Icons.apple_rounded, size: 22, color: Colors.black),
                                     label: "Apple",
-                                    iconColor: Colors.black,
                                     onTap: () {
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         const SnackBar(content: Text("Apple Sign-In ready! 🌸")),
@@ -558,9 +557,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _socialButton({
-    required IconData icon,
+    required Widget iconWidget,
     required String label,
-    required Color iconColor,
     required VoidCallback onTap,
   }) {
     return GestureDetector(
@@ -582,7 +580,7 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 20, color: iconColor),
+            iconWidget,
             const SizedBox(width: 8),
             Text(
               label,

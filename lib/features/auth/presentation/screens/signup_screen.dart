@@ -97,10 +97,10 @@ class _SignupScreenState extends State<SignupScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          // ── Background Cherry Blossom Artwork (Mockup Source of Truth) ──
+          // ── Background Cherry Blossom Artwork (Official clean background) ──
           Positioned.fill(
             child: Image.asset(
-              'assets/mascots/signup_bg.jpg',
+              'assets/mascots/signup.png',
               fit: BoxFit.cover,
               alignment: Alignment.center,
               errorBuilder: (context, error, stackTrace) => Container(
