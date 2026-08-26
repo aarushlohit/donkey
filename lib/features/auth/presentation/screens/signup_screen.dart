@@ -294,7 +294,7 @@ class _SignupScreenState extends State<SignupScreen> {
                             ),
                             const SizedBox(height: 20),
 
-                            // Create Account Button
+                             // Create Account Button
                             DonkeyButton(
                               text: "Create Account 🌸",
                               isLoading: _isLoading,
@@ -302,7 +302,38 @@ class _SignupScreenState extends State<SignupScreen> {
                               fontSize: 16,
                               onPressed: _handleSignup,
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 18),
+
+                            // OR CONTINUE WITH Divider
+                            Row(
+                              children: [
+                                const Expanded(child: Divider(color: Color(0xFFD4C8BE), height: 1)),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                                  child: Text(
+                                    "OR CONTINUE WITH",
+                                    style: GoogleFonts.fredoka(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.9,
+                                      color: const Color(0xFF795548),
+                                    ),
+                                  ),
+                                ),
+                                const Expanded(child: Divider(color: Color(0xFFD4C8BE), height: 1)),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+
+                            // Single Full-Width Google Sign-In Button
+                            _googleButton(
+                              onTap: () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text("Google Sign-In ready! 🌸")),
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 18),
 
                             // Bottom Link: Already have an account? Log in
                             Row(
@@ -344,6 +375,46 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
+  Widget _googleButton({required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 50,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(AppRadius.r16),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0A4A3728),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Image.asset(
+              'assets/icons/google_logo.png',
+              width: 22,
+              height: 22,
+              errorBuilder: (context, error, stackTrace) => const Icon(Icons.g_mobiledata_rounded, size: 24, color: Color(0xFFEA4335)),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              "Continue with Google",
+              style: GoogleFonts.quicksand(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textDark,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _inputLabel(String text) {
     return Text(
       text,
@@ -369,10 +440,9 @@ class _SignupScreenState extends State<SignupScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(AppRadius.r16),
-        border: Border.all(color: const Color(0xFFEDE0D4), width: 1.2),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x064A3728),
+            color: Color(0x084A3728),
             blurRadius: 8,
             offset: Offset(0, 2),
           ),

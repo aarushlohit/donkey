@@ -6,7 +6,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/auth/data/auth_repository.dart';
 import 'package:donkey/shared/widgets/donkey_button.dart';
-import 'package:donkey/shared/widgets/google_logo.dart';
 
 class LoginScreen extends StatefulWidget {
   final VoidCallback onSignUpTap;
@@ -337,10 +336,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(AppRadius.r16),
-                                border: Border.all(color: const Color(0xFFEDE0D4), width: 1.2),
                                 boxShadow: const [
                                   BoxShadow(
-                                    color: Color(0x064A3728),
+                                    color: Color(0x084A3728),
                                     blurRadius: 8,
                                     offset: Offset(0, 2),
                                   ),
@@ -389,10 +387,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(AppRadius.r16),
-                                border: Border.all(color: const Color(0xFFEDE0D4), width: 1.2),
                                 boxShadow: const [
                                   BoxShadow(
-                                    color: Color(0x064A3728),
+                                    color: Color(0x084A3728),
                                     blurRadius: 8,
                                     offset: Offset(0, 2),
                                   ),
@@ -486,33 +483,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 14),
 
-                            // Social Login Buttons (Google & Apple)
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _socialButton(
-                                    iconWidget: const GoogleLogoWidget(size: 20),
-                                    label: "Google",
-                                    onTap: () {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text("Google Sign-In ready! 🌸")),
-                                      );
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _socialButton(
-                                    iconWidget: const Icon(Icons.apple_rounded, size: 22, color: Colors.black),
-                                    label: "Apple",
-                                    onTap: () {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text("Apple Sign-In ready! 🌸")),
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ],
+                            // Single Full-Width Google Sign-In Button
+                            _googleButton(
+                              onTap: () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text("Google Sign-In ready! 🌸")),
+                                );
+                              },
                             ),
                             const SizedBox(height: 18),
 
@@ -556,23 +533,18 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _socialButton({
-    required Widget iconWidget,
-    required String label,
-    required VoidCallback onTap,
-  }) {
+  Widget _googleButton({required VoidCallback onTap}) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 11),
+        height: 50,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(AppRadius.r16),
-          border: Border.all(color: const Color(0xFFEDE0D4), width: 1.2),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x084A3728),
-              blurRadius: 6,
+              color: Color(0x0A4A3728),
+              blurRadius: 8,
               offset: Offset(0, 2),
             ),
           ],
@@ -580,12 +552,17 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            iconWidget,
-            const SizedBox(width: 8),
+            Image.asset(
+              'assets/icons/google_logo.png',
+              width: 22,
+              height: 22,
+              errorBuilder: (context, error, stackTrace) => const Icon(Icons.g_mobiledata_rounded, size: 24, color: Color(0xFFEA4335)),
+            ),
+            const SizedBox(width: 10),
             Text(
-              label,
+              "Continue with Google",
               style: GoogleFonts.quicksand(
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textDark,
               ),
