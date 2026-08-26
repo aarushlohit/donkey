@@ -191,7 +191,9 @@ class AuthRepository extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final GoogleSignIn googleSignIn = GoogleSignIn();
+      final GoogleSignIn googleSignIn = GoogleSignIn(
+        serverClientId: '77587363844-a2324rbtfefqqq82jvii5gbho0ld3mg6.apps.googleusercontent.com',
+      );
       final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
 
       if (googleUser == null) {
