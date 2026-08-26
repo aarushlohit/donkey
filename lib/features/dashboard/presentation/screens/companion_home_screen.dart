@@ -332,11 +332,14 @@ class _UpcomingRemindersCard extends StatelessWidget {
                                   taskRepo.toggleTaskComplete(task.id);
                                 }
                               },
-                              onSnooze: () {
+                              onSnooze: (minutes) {
+                                if (liveTasks.isNotEmpty) {
+                                  taskRepo.snoozeTask(task.id, minutes: minutes);
+                                }
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content:
-                                        Text("${task.title} snoozed 10 min ⏳"),
+                                        Text("${task.title} snoozed $minutes min ⏳"),
                                   ),
                                 );
                               },

@@ -19,8 +19,15 @@ class ScheduleScreen extends StatefulWidget {
 }
 
 class _ScheduleScreenState extends State<ScheduleScreen> {
-  DateTime _selectedDate = DateTime.now();
+  late DateTime _selectedDate;
   String _filter = 'All'; // 'All', 'Pending', 'Completed'
+
+  @override
+  void initState() {
+    super.initState();
+    // Real current device date
+    _selectedDate = DateTime.now();
+  }
 
   void _prevMonth() {
     setState(() {
@@ -53,6 +60,13 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       return taskDate.isAfter(selDate) && !t.isCompleted;
     }).toList();
 
+    final isToday = _selectedDate.year == DateTime.now().year &&
+        _selectedDate.month == DateTime.now().month &&
+        _selectedDate.day == DateTime.now().day;
+    final dateSectionTitle = isToday
+        ? "Today · ${DateFormat("d MMMM").format(_selectedDate)}"
+        : DateFormat("EEEE, d MMMM").format(_selectedDate);
+
     return Scaffold(
       backgroundColor: AppColors.warmCream,
       appBar: AppBar(
@@ -84,7 +98,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Calendar Day Strip (Mockup Screen #6)
+              // Calendar Day Strip (Real Device Dates)
               DonkeyCalendarStrip(
                 selectedDate: _selectedDate,
                 onSelectDate: (d) => setState(() => _selectedDate = d),
@@ -125,9 +139,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               ),
               const SizedBox(height: 20),
 
-              // Section Header: "Today · 21 May" (or formatted date)
+              // Section Header: "Today · 26 August"
               Text(
-                "Today · ${DateFormat("d MMMM").format(_selectedDate)}",
+                dateSectionTitle,
                 style: GoogleFonts.fredoka(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,

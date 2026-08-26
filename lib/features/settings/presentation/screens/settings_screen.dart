@@ -7,6 +7,7 @@ import 'package:donkey/features/profile/presentation/screens/profile_stats_scree
 import 'package:donkey/features/pairing/presentation/screens/circle_screen.dart';
 import 'package:donkey/features/room/presentation/screens/donkey_room_screen.dart';
 import 'package:donkey/features/achievements/presentation/screens/achievements_screen.dart';
+import 'package:donkey/features/settings/presentation/screens/notification_settings_screen.dart';
 import 'package:donkey/shared/widgets/donkey_avatar.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -173,7 +174,11 @@ class SettingsScreen extends StatelessWidget {
                   _SettingsTile(
                     icon: Icons.notifications_none_rounded,
                     title: "Notifications & Alarms",
-                    onTap: () {},
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const NotificationSettingsScreen()),
+                      );
+                    },
                   ),
                   _SettingsTile(
                     icon: Icons.palette_outlined,

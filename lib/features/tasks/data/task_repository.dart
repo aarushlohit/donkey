@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import 'package:donkey/features/tasks/domain/models/task_model.dart';
 import 'package:donkey/features/tasks/domain/models/task_event.dart';
 import 'package:donkey/core/constants/app_constants.dart';
+import 'package:donkey/core/services/notification_service.dart';
 
 class TaskRepository extends ChangeNotifier {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -166,6 +167,9 @@ class TaskRepository extends ChangeNotifier {
     _saveToLocalStorage();
     notifyListeners();
 
+    // Schedule local notification alarm
+    NotificationService().scheduleTaskReminder(task);
+
     // Log event
     _logEvent("TASK_CREATED", task.id, {"title": task.title});
 
@@ -189,6 +193,9 @@ class TaskRepository extends ChangeNotifier {
       _saveToLocalStorage();
       notifyListeners();
 
+      // Update scheduled alarm
+      NotificationService().scheduleTaskReminder(task);
+
       _logEvent("TASK_UPDATED", task.id, {"title": task.title});
 
       try {
@@ -208,6 +215,9 @@ class TaskRepository extends ChangeNotifier {
     _tasks.removeWhere((t) => t.id == taskId);
     _saveToLocalStorage();
     notifyListeners();
+
+    // Cancel alarm
+    NotificationService().cancelTaskReminder(taskId);
 
     _logEvent("TASK_DELETED", taskId, {});
 
@@ -236,6 +246,7 @@ class TaskRepository extends ChangeNotifier {
       _saveToLocalStorage();
       notifyListeners();
 
+      NotificationService().scheduleTaskReminder(updated);
       _logEvent("TASK_PENDING", taskId, {"title": updated.title});
 
       try {
@@ -262,6 +273,8 @@ class TaskRepository extends ChangeNotifier {
       _saveToLocalStorage();
       notifyListeners();
 
+      // Cancel ongoing alarm
+      NotificationService().cancelTaskReminder(taskId);
       _logEvent("TASK_COMPLETED", taskId, {"title": updated.title});
 
       try {
@@ -280,22 +293,26 @@ class TaskRepository extends ChangeNotifier {
   Future<void> snoozeTask(String taskId, {int minutes = AppConstants.defaultSnoozeMinutes}) async {
     final index = _tasks.indexWhere((t) => t.id == taskId);
     if (index != -1) {
+      final current = _tasks[index];
       final snoozeTime = DateTime.now().add(Duration(minutes: minutes));
-      final updated = _tasks[index].copyWith(
+      final updated = current.copyWith(
         status: TaskStatus.snoozed,
         snoozedUntil: snoozeTime,
+        snoozeCount: current.snoozeCount + 1,
       );
       _tasks[index] = updated;
       _saveToLocalStorage();
       notifyListeners();
 
-      _logEvent("TASK_SNOOZED", taskId, {"snoozedUntil": snoozeTime.toIso8601String()});
+      // Schedule snoozed alert
+      NotificationService().scheduleTaskReminder(updated);
+      _logEvent("TASK_SNOOZED", taskId, {"snoozedUntil": snoozeTime.toIso8601String(), "minutes": minutes});
 
       try {
         await _firestore
             .collection("users")
             .doc(_userId)
-            .collection("tasks")
+            .collection("reminders")
             .doc(taskId)
             .set(updated.toMap());
       } catch (e) {

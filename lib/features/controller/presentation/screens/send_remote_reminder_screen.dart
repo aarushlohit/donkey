@@ -25,6 +25,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = const TimeOfDay(hour: 18, minute: 0);
   String _repeatRule = "Every week";
+  String _messageMode = "custom"; // "custom", "generated", "override_next"
 
   final List<Map<String, String>> _presets = [
     {"label": "NPTEL", "icon": "📚", "msg": "Hey! Don't forget your NPTEL assignment! 📚", "mascot": "mimi"},
@@ -47,6 +48,51 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
   void dispose() {
     _msgController.dispose();
     super.dispose();
+  }
+
+  void _handleSend() {
+    if (_messageMode == "override_next") {
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r24)),
+          backgroundColor: AppColors.warmCream,
+          title: Text(
+            "Override Next Reminder? ⚡",
+            style: GoogleFonts.fredoka(fontWeight: FontWeight.w700, color: AppColors.warmBrown),
+          ),
+          content: Text(
+            "This message will replace the companion message for ${widget.recipientName}'s next scheduled reminder.",
+            style: GoogleFonts.quicksand(fontSize: 13, color: AppColors.warmBrownLight, height: 1.35),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text("Cancel", style: GoogleFonts.quicksand(fontWeight: FontWeight.w700, color: AppColors.warmBrownLight)),
+            ),
+            DonkeyButton(
+              text: "Confirm Override 💙",
+              isFullWidth: false,
+              height: 42,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              onPressed: () {
+                Navigator.pop(ctx);
+                _sendSuccess();
+              },
+            ),
+          ],
+        ),
+      );
+    } else {
+      _sendSuccess();
+    }
+  }
+
+  void _sendSuccess() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Reminder sent to ${widget.recipientName}! 🚀💗")),
+    );
+    Navigator.of(context).pop();
   }
 
   @override
@@ -86,7 +132,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // To Recipient Selector Row (Mockup Screen #11)
+              // To Recipient Selector Row
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 decoration: BoxDecoration(
@@ -117,6 +163,28 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                     const Icon(Icons.chevron_right_rounded, color: AppColors.warmBrownLight),
                   ],
                 ),
+              ),
+              const SizedBox(height: 18),
+
+              // Message Mode Selector (Custom, Donkey-generated, Override next)
+              Text(
+                "MESSAGE TYPE",
+                style: GoogleFonts.fredoka(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.1,
+                  color: AppColors.warmBrown,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  _modeChip("Custom msg", "custom"),
+                  const SizedBox(width: 8),
+                  _modeChip("Donkey AI 🤖", "generated"),
+                  const SizedBox(width: 8),
+                  _modeChip("Override ⚡", "override_next"),
+                ],
               ),
               const SizedBox(height: 18),
 
@@ -249,7 +317,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                             const Icon(Icons.calendar_today_rounded, size: 16, color: AppColors.donkeyBlue),
                             const SizedBox(width: 8),
                             Text(
-                              DateFormat("EEE, dd MMM yyyy").format(_selectedDate),
+                              DateFormat("EEE, dd MMM").format(_selectedDate),
                               style: GoogleFonts.quicksand(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textDark),
                             ),
                           ],
@@ -392,18 +460,43 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
 
               // Send Reminder Button
               DonkeyButton(
-                text: "Send Reminder",
+                text: _messageMode == "override_next" ? "Override Next Reminder ⚡" : "Send Reminder 💌",
                 height: 54,
                 fontSize: 16,
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text("Reminder sent to ${widget.recipientName}! 🚀💗")),
-                  );
-                  Navigator.of(context).pop();
-                },
+                onPressed: _handleSend,
               ),
               const SizedBox(height: 24),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _modeChip(String label, String mode) {
+    final isSel = _messageMode == mode;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _messageMode = mode),
+        child: AnimatedContainer(
+          duration: AppAnimations.fast,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: isSel ? AppColors.donkeyBlueLight : Colors.white,
+            borderRadius: BorderRadius.circular(AppRadius.r16),
+            border: Border.all(
+              color: isSel ? AppColors.donkeyBlue : AppColors.borderSoft,
+              width: 1.2,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: GoogleFonts.quicksand(
+              fontSize: 12,
+              fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
+              color: isSel ? AppColors.donkeyBlueDark : AppColors.warmBrown,
+            ),
           ),
         ),
       ),

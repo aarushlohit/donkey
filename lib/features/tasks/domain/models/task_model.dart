@@ -17,6 +17,15 @@ class TaskModel {
   final String mascotId;
   final String? mascotAssetId;
   final String cuteMessage;
+  final String? hiddenGeneratedMessage;
+  final List<String> generatedMessagePool;
+  final List<String> usedMessageHistory;
+  final String messageSource; // 'circle' | 'user' | 'gemini' | 'fallback'
+  final String? circleSenderName;
+  final String? circleSenderEmoji;
+  final String? circleOverrideMode; // 'next' | 'immediate' | 'custom'
+  final int snoozeCount;
+  final DateTime? lastTriggeredAt;
   final int priority;
   final String? colorTheme;
   final int reminderMinutesBefore;
@@ -43,7 +52,16 @@ class TaskModel {
     this.enabled = true,
     this.mascotId = "donkey",
     this.mascotAssetId,
-    this.cuteMessage = "You've got this! 💗",
+    this.cuteMessage = "",
+    this.hiddenGeneratedMessage,
+    this.generatedMessagePool = const [],
+    this.usedMessageHistory = const [],
+    this.messageSource = "gemini",
+    this.circleSenderName,
+    this.circleSenderEmoji,
+    this.circleOverrideMode,
+    this.snoozeCount = 0,
+    this.lastTriggeredAt,
     this.priority = 1,
     this.colorTheme,
     int? reminderMinutesBefore,
@@ -87,6 +105,27 @@ class TaskModel {
   bool get isCompleted => status == TaskStatus.completed;
   bool get isSnoozed => status == TaskStatus.snoozed;
 
+  /// Exact priority order:
+  /// 1. Circle custom message
+  /// 2. User custom message
+  /// 3. Hidden / Gemini generated message
+  /// 4. Fallback message
+  String get resolvedMessage {
+    if (circleSenderName != null && cuteMessage.isNotEmpty && messageSource == 'circle') {
+      return cuteMessage;
+    }
+    if (cuteMessage.isNotEmpty && messageSource == 'user') {
+      return cuteMessage;
+    }
+    if (hiddenGeneratedMessage != null && hiddenGeneratedMessage!.isNotEmpty) {
+      return hiddenGeneratedMessage!;
+    }
+    if (cuteMessage.isNotEmpty) {
+      return cuteMessage;
+    }
+    return "You've got this, friend! 💗";
+  }
+
   bool isDueOnDate(DateTime d) {
     if (scheduleType == ScheduleType.daily) return true;
     if (scheduleType == ScheduleType.weekly) return d.weekday == date.weekday;
@@ -107,6 +146,15 @@ class TaskModel {
     String? mascotId,
     String? mascotAssetId,
     String? cuteMessage,
+    String? hiddenGeneratedMessage,
+    List<String>? generatedMessagePool,
+    List<String>? usedMessageHistory,
+    String? messageSource,
+    String? circleSenderName,
+    String? circleSenderEmoji,
+    String? circleOverrideMode,
+    int? snoozeCount,
+    DateTime? lastTriggeredAt,
     int? priority,
     String? colorTheme,
     int? reminderMinutesBefore,
@@ -133,6 +181,15 @@ class TaskModel {
       mascotId: mascotId ?? this.mascotId,
       mascotAssetId: mascotAssetId ?? this.mascotAssetId,
       cuteMessage: cuteMessage ?? this.cuteMessage,
+      hiddenGeneratedMessage: hiddenGeneratedMessage ?? this.hiddenGeneratedMessage,
+      generatedMessagePool: generatedMessagePool ?? this.generatedMessagePool,
+      usedMessageHistory: usedMessageHistory ?? this.usedMessageHistory,
+      messageSource: messageSource ?? this.messageSource,
+      circleSenderName: circleSenderName ?? this.circleSenderName,
+      circleSenderEmoji: circleSenderEmoji ?? this.circleSenderEmoji,
+      circleOverrideMode: circleOverrideMode ?? this.circleOverrideMode,
+      snoozeCount: snoozeCount ?? this.snoozeCount,
+      lastTriggeredAt: lastTriggeredAt ?? this.lastTriggeredAt,
       priority: priority ?? this.priority,
       colorTheme: colorTheme ?? this.colorTheme,
       reminderMinutesBefore: reminderMinutesBefore ?? this.reminderMinutesBefore,
@@ -162,6 +219,15 @@ class TaskModel {
       'mascotId': mascotId,
       'mascotAssetId': mascotAssetId,
       'cuteMessage': cuteMessage,
+      'hiddenGeneratedMessage': hiddenGeneratedMessage,
+      'generatedMessagePool': generatedMessagePool,
+      'usedMessageHistory': usedMessageHistory,
+      'messageSource': messageSource,
+      'circleSenderName': circleSenderName,
+      'circleSenderEmoji': circleSenderEmoji,
+      'circleOverrideMode': circleOverrideMode,
+      'snoozeCount': snoozeCount,
+      'lastTriggeredAt': lastTriggeredAt?.toIso8601String(),
       'priority': priority,
       'colorTheme': colorTheme,
       'reminderMinutesBefore': reminderMinutesBefore,
@@ -212,7 +278,16 @@ class TaskModel {
       enabled: map['enabled'] ?? map['isActive'] ?? true,
       mascotId: map['characterId'] ?? map['mascotId'] ?? 'donkey',
       mascotAssetId: map['mascotAssetId'],
-      cuteMessage: map['customMessage'] ?? map['cuteMessage'] ?? "You've got this! 💗",
+      cuteMessage: map['customMessage'] ?? map['cuteMessage'] ?? '',
+      hiddenGeneratedMessage: map['hiddenGeneratedMessage'],
+      generatedMessagePool: List<String>.from(map['generatedMessagePool'] ?? []),
+      usedMessageHistory: List<String>.from(map['usedMessageHistory'] ?? []),
+      messageSource: map['messageSource'] ?? 'gemini',
+      circleSenderName: map['circleSenderName'],
+      circleSenderEmoji: map['circleSenderEmoji'],
+      circleOverrideMode: map['circleOverrideMode'],
+      snoozeCount: map['snoozeCount'] ?? 0,
+      lastTriggeredAt: map['lastTriggeredAt'] != null ? DateTime.tryParse(map['lastTriggeredAt']) : null,
       priority: map['priority'] ?? 1,
       colorTheme: map['colorTheme'],
       reminderMinutesBefore: map['reminderMinutesBefore'] ?? map['reminderMinutes'] ?? 10,

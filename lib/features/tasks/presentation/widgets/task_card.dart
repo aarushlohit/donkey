@@ -84,9 +84,9 @@ class TaskCard extends StatelessWidget {
               builder: (_) => ReminderArrivedScreen(
                 task: task,
                 onDone: onToggleComplete,
-                onSnooze: () {
+                onSnooze: (minutes) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text("${task.title} snoozed for 10 minutes ⏳")),
+                    SnackBar(content: Text("${task.title} snoozed for $minutes minutes ⏳")),
                   );
                 },
               ),

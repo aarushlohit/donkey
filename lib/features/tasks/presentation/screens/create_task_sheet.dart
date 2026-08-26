@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
+import 'package:donkey/core/services/gemini_message_service.dart';
 import 'package:donkey/features/mascots/data/mascot_registry.dart';
 import 'package:donkey/features/mascots/domain/services/mascot_selector.dart';
 import 'package:donkey/features/tasks/data/task_repository.dart';
@@ -11,7 +12,6 @@ import 'package:donkey/shared/widgets/donkey_button.dart';
 import 'package:donkey/shared/widgets/donkey_avatar.dart';
 import 'package:donkey/shared/widgets/donkey_category_chip.dart';
 import 'package:donkey/features/mascots/presentation/screens/companion_selector_sheet.dart';
-import 'package:donkey/features/mascots/domain/services/character_message_engine.dart';
 
 class CreateTaskSheet extends StatefulWidget {
   const CreateTaskSheet({super.key});
@@ -22,13 +22,14 @@ class CreateTaskSheet extends StatefulWidget {
 
 class _CreateTaskSheetState extends State<CreateTaskSheet> {
   final _titleController = TextEditingController();
-  final _msgController = TextEditingController();
+  final _customMsgController = TextEditingController();
 
   String _category = "Study";
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = const TimeOfDay(hour: 13, minute: 0);
   String _repeatRule = "Every Day";
   String _selectedMascotId = "mochi";
+  bool _isSaving = false;
 
   final List<String> _repeatOptions = [
     "Every Day",
@@ -69,21 +70,73 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
   @override
   void dispose() {
     _titleController.dispose();
-    _msgController.dispose();
+    _customMsgController.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleSave() async {
+    final title = _titleController.text.trim();
+    if (title.isEmpty) return;
+
+    setState(() => _isSaving = true);
+
+    try {
+      final customMsg = _customMsgController.text.trim();
+      final hasCustomMsg = customMsg.isNotEmpty;
+
+      final taskRepo = context.read<TaskRepository>();
+      final navigator = Navigator.of(context);
+
+      // Generate AI message pool in background
+      final pool = await GeminiMessageService().generateMessagePool(
+        title: title,
+        category: _category,
+        mascotId: _selectedMascotId,
+        count: 4,
+      );
+
+      final initialHiddenMsg = pool.isNotEmpty
+          ? pool.first
+          : "${MascotRegistry.getById(_selectedMascotId).name} is cheering for you! 💗";
+
+      final scheduleType = _repeatRule == "Once"
+          ? ScheduleType.once
+          : _repeatRule == "Every Week"
+              ? ScheduleType.weekly
+              : ScheduleType.daily;
+
+      final newTask = TaskModel(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        title: title,
+        category: _category,
+        date: _selectedDate,
+        scheduledTime: _selectedTime,
+        repeatRule: _repeatRule,
+        scheduleType: scheduleType,
+        mascotId: _selectedMascotId,
+        cuteMessage: hasCustomMsg ? customMsg : "",
+        hiddenGeneratedMessage: hasCustomMsg ? null : initialHiddenMsg,
+        generatedMessagePool: pool,
+        usedMessageHistory: [],
+        messageSource: hasCustomMsg ? "user" : "gemini",
+      );
+
+      await taskRepo.addTask(newTask);
+      if (mounted) {
+        navigator.pop();
+      }
+    } catch (e) {
+      debugPrint("Error creating task: $e");
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final activeMascot = MascotRegistry.getById(_selectedMascotId);
-    final previewMsg = _msgController.text.isNotEmpty
-        ? _msgController.text
-        : CharacterMessageEngine.getMessageForTask(
-            characterId: _selectedMascotId,
-            category: _category,
-            title: _titleController.text,
-            preferThanglish: false,
-          );
 
     return Container(
       decoration: const BoxDecoration(
@@ -400,7 +453,7 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
               ),
               const SizedBox(height: 16),
 
-              // Message (optional)
+              // Message (optional) - PRIVACY REVEAL FIX (Light surface & hidden generated teaser)
               Text(
                 "Message (optional)",
                 style: GoogleFonts.quicksand(
@@ -411,28 +464,53 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
               ),
               const SizedBox(height: 6),
               Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
-                  color: AppColors.cardSurface,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(AppRadius.r16),
                   border: Border.all(color: AppColors.borderSoft, width: 1.2),
                 ),
-                child: TextField(
-                  controller: _msgController,
-                  style: GoogleFonts.quicksand(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textDark,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: previewMsg,
-                    hintStyle: GoogleFonts.quicksand(
-                      fontSize: 13,
-                      fontStyle: FontStyle.italic,
-                      color: AppColors.warmBrownLight,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Hidden message teaser
+                    Row(
+                      children: [
+                        const Text("✨", style: TextStyle(fontSize: 14)),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            "Your companion has something special to say 💙",
+                            style: GoogleFonts.quicksand(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.donkeyBlueDark,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    border: InputBorder.none,
-                  ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _customMsgController,
+                      style: GoogleFonts.quicksand(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textDark,
+                      ),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: "Type your own custom message if you want to override...",
+                        hintStyle: GoogleFonts.quicksand(
+                          fontSize: 12,
+                          color: AppColors.warmBrownSubtle,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 24),
@@ -440,26 +518,10 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
               // Save Reminder Button
               DonkeyButton(
                 text: "Save Reminder",
+                isLoading: _isSaving,
                 height: 52,
                 fontSize: 16,
-                onPressed: () {
-                  if (_titleController.text.trim().isEmpty) return;
-                  final finalMsg = _msgController.text.trim().isNotEmpty
-                      ? _msgController.text.trim()
-                      : previewMsg;
-                  final newTask = TaskModel(
-                    id: DateTime.now().millisecondsSinceEpoch.toString(),
-                    title: _titleController.text.trim(),
-                    category: _category,
-                    date: _selectedDate,
-                    scheduledTime: _selectedTime,
-                    repeatRule: _repeatRule,
-                    mascotId: _selectedMascotId,
-                    cuteMessage: finalMsg,
-                  );
-                  context.read<TaskRepository>().addTask(newTask);
-                  Navigator.of(context).pop();
-                },
+                onPressed: _handleSave,
               ),
               const SizedBox(height: 10),
             ],

@@ -51,7 +51,7 @@ class NotificationService {
             AppConstants.notificationChannelId,
             AppConstants.notificationChannelName,
             description: AppConstants.notificationChannelDesc,
-            importance: Importance.high,
+            importance: Importance.max,
             playSound: true,
             enableVibration: true,
           ),
@@ -69,41 +69,44 @@ class NotificationService {
   Future<void> scheduleTaskReminder(TaskModel task) async {
     final mascot = MascotRegistry.getMascotById(task.mascotId);
     final title = "${mascot.emoji} ${task.title}";
-    final body = task.cuteMessage.isNotEmpty
-        ? task.cuteMessage
-        : "It\\s time for ${task.title}! ${mascot.displayName} is cheering for you 💗";
+    final body = task.resolvedMessage;
 
     final now = DateTime.now();
     var scheduledDateTime = DateTime(
-      now.year,
-      now.month,
-      now.day,
+      task.date.year,
+      task.date.month,
+      task.date.day,
       task.scheduledTime.hour,
       task.scheduledTime.minute,
     ).subtract(Duration(minutes: task.reminderMinutesBefore));
 
     if (scheduledDateTime.isBefore(now)) {
-      scheduledDateTime = scheduledDateTime.add(const Duration(days: 1));
+      if (task.scheduleType == ScheduleType.daily) {
+        scheduledDateTime = scheduledDateTime.add(const Duration(days: 1));
+      } else if (task.scheduleType == ScheduleType.weekly) {
+        scheduledDateTime = scheduledDateTime.add(const Duration(days: 7));
+      }
     }
 
     try {
-      // Local Android Notification
       final androidDetails = AndroidNotificationDetails(
         AppConstants.notificationChannelId,
         AppConstants.notificationChannelName,
         channelDescription: AppConstants.notificationChannelDesc,
-        importance: Importance.high,
+        importance: Importance.max,
         priority: Priority.high,
+        fullScreenIntent: true,
+        category: AndroidNotificationCategory.alarm,
         actions: const <AndroidNotificationAction>[
           AndroidNotificationAction("done", "DONE ✅"),
-          AndroidNotificationAction("snooze", "SNOOZE ⏳"),
+          AndroidNotificationAction("snooze", "SNOOZE 10M ⏳"),
         ],
       );
 
       final linuxDetails = LinuxNotificationDetails(
         actions: [
           const LinuxNotificationAction(key: "done", label: "Mark Done"),
-          const LinuxNotificationAction(key: "snooze", label: "Snooze 15m"),
+          const LinuxNotificationAction(key: "snooze", label: "Snooze 10m"),
         ],
       );
 
@@ -160,6 +163,8 @@ class NotificationService {
         channelDescription: AppConstants.notificationChannelDesc,
         importance: Importance.max,
         priority: Priority.high,
+        fullScreenIntent: true,
+        category: AndroidNotificationCategory.alarm,
       );
       final notifDetails = NotificationDetails(
         android: androidDetails,
