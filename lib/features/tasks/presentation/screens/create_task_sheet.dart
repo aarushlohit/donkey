@@ -24,19 +24,19 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
   final _titleController = TextEditingController();
   final _customMsgController = TextEditingController();
 
+  late DateTime _selectedDate;
+  late TimeOfDay _selectedTime;
   String _category = "Study";
-  DateTime _selectedDate = DateTime.now();
-  TimeOfDay _selectedTime = TimeOfDay.now();
-  String _repeatRule = "Every Day";
+  String _repeatRule = "Once";
   String _selectedMascotId = "mimi";
   bool _isSaving = false;
 
   final List<String> _repeatOptions = [
+    "Once",
     "Every Day",
     "Every Week",
     "Weekdays",
     "Monthly",
-    "Once",
   ];
 
   final List<Map<String, String>> _categories = [
@@ -51,6 +51,9 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
   @override
   void initState() {
     super.initState();
+    final now = DateTime.now();
+    _selectedDate = DateTime(now.year, now.month, now.day);
+    _selectedTime = TimeOfDay(hour: now.hour, minute: now.minute);
     _titleController.addListener(_onTitleChanged);
     _onTitleChanged();
   }
@@ -88,6 +91,14 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
       final taskRepo = context.read<TaskRepository>();
       final navigator = Navigator.of(context);
 
+      final scheduledDateTime = DateTime(
+        _selectedDate.year,
+        _selectedDate.month,
+        _selectedDate.day,
+        _selectedTime.hour,
+        _selectedTime.minute,
+      );
+
       // Generate AI message pool in background
       final pool = await GeminiMessageService().generateMessagePool(
         title: title,
@@ -110,7 +121,7 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         title: title,
         category: _category,
-        date: _selectedDate,
+        date: scheduledDateTime,
         scheduledTime: _selectedTime,
         repeatRule: _repeatRule,
         scheduleType: scheduleType,
@@ -499,8 +510,11 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
                         fontWeight: FontWeight.w600,
                         color: AppColors.textDark,
                       ),
+                      cursorColor: AppColors.donkeyBlue,
                       decoration: InputDecoration(
                         isDense: true,
+                        filled: false,
+                        fillColor: Colors.transparent,
                         hintText: "Type your own custom message if you want to override...",
                         hintStyle: GoogleFonts.quicksand(
                           fontSize: 12,
@@ -508,6 +522,10 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
                           fontWeight: FontWeight.w500,
                         ),
                         border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
                         contentPadding: EdgeInsets.zero,
                       ),
                     ),

@@ -31,13 +31,19 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
   void _prevMonth() {
     setState(() {
-      _selectedDate = DateTime(_selectedDate.year, _selectedDate.month - 1, _selectedDate.day);
+      final newMonth = DateTime(_selectedDate.year, _selectedDate.month - 1, 1);
+      final daysInNewMonth = DateUtils.getDaysInMonth(newMonth.year, newMonth.month);
+      final day = _selectedDate.day.clamp(1, daysInNewMonth);
+      _selectedDate = DateTime(newMonth.year, newMonth.month, day);
     });
   }
 
   void _nextMonth() {
     setState(() {
-      _selectedDate = DateTime(_selectedDate.year, _selectedDate.month + 1, _selectedDate.day);
+      final newMonth = DateTime(_selectedDate.year, _selectedDate.month + 1, 1);
+      final daysInNewMonth = DateUtils.getDaysInMonth(newMonth.year, newMonth.month);
+      final day = _selectedDate.day.clamp(1, daysInNewMonth);
+      _selectedDate = DateTime(newMonth.year, newMonth.month, day);
     });
   }
 
@@ -45,7 +51,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   Widget build(BuildContext context) {
     final taskRepo = context.watch<TaskRepository>();
     final userMascotId = context.watch<AuthRepository>().currentUser?.avatarMascotId ?? 'donkey';
-    
+
+    final startOfDay = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day, 0, 0, 0);
+    final endOfDay = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day, 23, 59, 59, 999);
+
     var tasks = taskRepo.getDueTasksForDate(_selectedDate);
     if (_filter == 'Pending') {
       tasks = tasks.where((t) => !t.isCompleted).toList();
@@ -53,12 +62,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       tasks = tasks.where((t) => t.isCompleted).toList();
     }
 
-    // Get upcoming tasks after selected date
-    final upcomingTasks = taskRepo.tasks.where((t) {
-      final taskDate = DateTime(t.date.year, t.date.month, t.date.day);
-      final selDate = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
-      return taskDate.isAfter(selDate) && !t.isCompleted;
-    }).toList();
+    // Required debug logging for verification
+    debugPrint("SELECTED DATE: ${_selectedDate.toIso8601String()}");
+    debugPrint("QUERY RANGE: ${startOfDay.toIso8601String()} -> ${endOfDay.toIso8601String()}");
+    debugPrint("MATCHED REMINDERS: ${tasks.map((t) => '${t.title} (${t.date})').toList()}");
 
     final isToday = _selectedDate.year == DateTime.now().year &&
         _selectedDate.month == DateTime.now().month &&
@@ -139,7 +146,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               ),
               const SizedBox(height: 20),
 
-              // Section Header: "Today · 26 August"
+              // Section Header: "Today · 26 August" or "Sunday, 23 August"
               Text(
                 dateSectionTitle,
                 style: GoogleFonts.fredoka(
@@ -153,7 +160,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               if (tasks.isEmpty)
                 DonkeyEmptyState(
                   title: 'No upcoming schedules',
-                  subtitle: "You've got a wonderfully empty day ✨",
+                  subtitle: "Your day is wonderfully empty.",
                   buttonText: '+ Add Reminder',
                   onButtonPressed: widget.onOpenCreateTask,
                   mascotId: userMascotId,
@@ -173,33 +180,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                     );
                   },
                 ),
-
-              // Upcoming Section
-              if (upcomingTasks.isNotEmpty) ...[
-                const SizedBox(height: 24),
-                Text(
-                  "Upcoming",
-                  style: GoogleFonts.fredoka(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.warmBrown,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: upcomingTasks.take(3).length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final task = upcomingTasks[index];
-                    return TaskCard(
-                      task: task,
-                      onToggleComplete: () => taskRepo.toggleTaskComplete(task.id),
-                    );
-                  },
-                ),
-              ],
 
               const SizedBox(height: 100),
             ],

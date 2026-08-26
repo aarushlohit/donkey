@@ -127,9 +127,26 @@ class TaskModel {
   }
 
   bool isDueOnDate(DateTime d) {
-    if (scheduleType == ScheduleType.daily) return true;
-    if (scheduleType == ScheduleType.weekly) return d.weekday == date.weekday;
-    return d.year == date.year && d.month == date.month && d.day == date.day;
+    final targetDate = DateTime(d.year, d.month, d.day);
+    final taskDate = DateTime(date.year, date.month, date.day);
+
+    if (scheduleType == ScheduleType.once) {
+      return targetDate.year == taskDate.year &&
+             targetDate.month == taskDate.month &&
+             targetDate.day == taskDate.day;
+    }
+
+    if (scheduleType == ScheduleType.daily) {
+      return !targetDate.isBefore(taskDate);
+    }
+
+    if (scheduleType == ScheduleType.weekly) {
+      return !targetDate.isBefore(taskDate) && targetDate.weekday == taskDate.weekday;
+    }
+
+    return targetDate.year == taskDate.year &&
+           targetDate.month == taskDate.month &&
+           targetDate.day == taskDate.day;
   }
 
   TaskModel copyWith({
