@@ -387,16 +387,35 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
                   child: DropdownButton<String>(
                     value: _repeatRule,
                     isExpanded: true,
+                    dropdownColor: Colors.white,
+                    borderRadius: BorderRadius.circular(AppRadius.r20),
+                    menuMaxHeight: 280,
+                    elevation: 6,
                     icon: const Icon(Icons.expand_more_rounded, color: AppColors.warmBrownLight),
                     items: _repeatOptions.map((opt) {
+                      final isSelected = opt == _repeatRule;
                       return DropdownMenuItem<String>(
                         value: opt,
-                        child: Text(
-                          opt,
-                          style: GoogleFonts.quicksand(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textDark,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: isSelected ? const Color(0xFFEAF4FF) : Colors.transparent,
+                            borderRadius: BorderRadius.circular(AppRadius.r12),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                opt,
+                                style: GoogleFonts.quicksand(
+                                  fontSize: 14,
+                                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                  color: isSelected ? const Color(0xFF4F8FD8) : AppColors.textDark,
+                                ),
+                              ),
+                              if (isSelected)
+                                const Icon(Icons.check_rounded, size: 18, color: Color(0xFF4F8FD8)),
+                            ],
                           ),
                         ),
                       );

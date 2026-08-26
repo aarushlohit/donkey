@@ -148,8 +148,49 @@ class AppTheme {
           ),
         ),
       ),
+      canvasColor: Colors.white,
+      popupMenuTheme: PopupMenuThemeData(
+        color: Colors.white,
+        elevation: 8,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.r20),
+          side: const BorderSide(color: Color(0xFFF0E6DF), width: 1.2),
+        ),
+        textStyle: GoogleFonts.quicksand(
+          color: AppColors.textDark,
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+        ),
+      ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        menuStyle: MenuStyle(
+          backgroundColor: const WidgetStatePropertyAll(Colors.white),
+          elevation: const WidgetStatePropertyAll(8),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.r20),
+              side: const BorderSide(color: Color(0xFFF0E6DF), width: 1.2),
+            ),
+          ),
+        ),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: Colors.white,
+        headerBackgroundColor: AppColors.donkeyBlue,
+        headerForegroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r24)),
+      ),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: Colors.white,
+        hourMinuteColor: AppColors.donkeyBlueLight,
+        hourMinuteTextColor: AppColors.donkeyBlueDark,
+        dayPeriodColor: AppColors.donkeyBlueLight,
+        dayPeriodTextColor: AppColors.donkeyBlueDark,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r24)),
+      ),
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.warmCream,
+        backgroundColor: Colors.white,
         elevation: 12,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.r28),
@@ -311,8 +352,34 @@ class AppTheme {
           ),
         ),
       ),
+      canvasColor: Colors.white,
+      popupMenuTheme: PopupMenuThemeData(
+        color: Colors.white,
+        elevation: 8,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.r20),
+          side: const BorderSide(color: Color(0xFFF0E6DF), width: 1.2),
+        ),
+        textStyle: GoogleFonts.quicksand(
+          color: AppColors.textDark,
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+        ),
+      ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        menuStyle: MenuStyle(
+          backgroundColor: const WidgetStatePropertyAll(Colors.white),
+          elevation: const WidgetStatePropertyAll(8),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.r20),
+              side: const BorderSide(color: Color(0xFFF0E6DF), width: 1.2),
+            ),
+          ),
+        ),
+      ),
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.darkBg,
+        backgroundColor: Colors.white,
         elevation: 12,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.r28),
