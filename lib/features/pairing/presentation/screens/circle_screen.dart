@@ -49,7 +49,7 @@ class CircleScreen extends StatelessWidget {
           ];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFBF7),
+      backgroundColor: AppColors.warmCream,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -59,7 +59,7 @@ class CircleScreen extends StatelessWidget {
             fontSize: 20,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.5,
-            color: const Color(0xFF5D3A1A),
+            color: AppColors.warmBrown,
           ),
         ),
         centerTitle: true,
@@ -70,16 +70,16 @@ class CircleScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Title & Subtitle Banner
+              // Title & Subtitle Banner (Mockup Screen #9)
               Center(
                 child: Column(
                   children: [
                     Text(
-                      "People you trust",
+                      "People you trust 💙",
                       style: GoogleFonts.fredoka(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF5D3A1A),
+                        color: AppColors.warmBrown,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -87,7 +87,7 @@ class CircleScreen extends StatelessWidget {
                       "Friends in your circle can send gentle reminders\nand cheer messages directly to your screen.",
                       style: GoogleFonts.quicksand(
                         fontSize: 12,
-                        color: const Color(0xFF795548),
+                        color: AppColors.warmBrownLight,
                         fontWeight: FontWeight.w500,
                         height: 1.35,
                       ),
@@ -119,7 +119,7 @@ class CircleScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(AppRadius.r20),
-                      border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                      border: Border.all(color: AppColors.borderSoft, width: 1.2),
                       boxShadow: [
                         BoxShadow(
                           color: const Color(0x064A3728),
@@ -140,24 +140,20 @@ class CircleScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    "$name $emoji",
-                                    style: GoogleFonts.fredoka(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF3E2723),
-                                    ),
-                                  ),
-                                ],
+                              Text(
+                                "$name $emoji",
+                                style: GoogleFonts.fredoka(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textDark,
+                                ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 desc,
                                 style: GoogleFonts.quicksand(
                                   fontSize: 12,
-                                  color: const Color(0xFF795548),
+                                  color: AppColors.warmBrownLight,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -199,7 +195,7 @@ class CircleScreen extends StatelessWidget {
                             style: GoogleFonts.quicksand(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF5D3A1A),
+                              color: AppColors.warmBrown,
                             ),
                           ),
                         ),

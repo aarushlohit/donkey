@@ -29,7 +29,7 @@ class ProfileStatsScreen extends StatelessWidget {
     final displayMissed = missedCount > 0 ? missedCount : 1;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFBF7),
+      backgroundColor: AppColors.warmCream,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -40,9 +40,9 @@ class ProfileStatsScreen extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFE8DFD8)),
+              border: Border.all(color: AppColors.borderSoft),
             ),
-            child: const Icon(Icons.arrow_back_rounded, color: Color(0xFF5D3A1A), size: 18),
+            child: const Icon(Icons.arrow_back_rounded, color: AppColors.warmBrown, size: 18),
           ),
         ),
         title: Text(
@@ -50,7 +50,7 @@ class ProfileStatsScreen extends StatelessWidget {
           style: GoogleFonts.fredoka(
             fontSize: 20,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF5D3A1A),
+            color: AppColors.warmBrown,
           ),
         ),
         centerTitle: true,
@@ -81,11 +81,11 @@ class ProfileStatsScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          "$name 💗",
+                          "$name 💙",
                           style: GoogleFonts.fredoka(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF3E2723),
+                            color: AppColors.textDark,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -93,7 +93,7 @@ class ProfileStatsScreen extends StatelessWidget {
                           "Keep going, you're doing great! ☀️",
                           style: GoogleFonts.quicksand(
                             fontSize: 13,
-                            color: const Color(0xFF795548),
+                            color: AppColors.warmBrownLight,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -102,7 +102,7 @@ class ProfileStatsScreen extends StatelessWidget {
                   ),
                 ],
               ).animate().fadeIn(duration: 400.ms),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
 
               // Level, XP, Hearts Summary Row
               Container(
@@ -110,27 +110,27 @@ class ProfileStatsScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(AppRadius.r24),
-                  border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
-                  boxShadow: [
+                  border: Border.all(color: AppColors.borderSoft, width: 1.2),
+                  boxShadow: const [
                     BoxShadow(
-                      color: const Color(0x084A3728),
+                      color: Color(0x084A3728),
                       blurRadius: 10,
-                      offset: const Offset(0, 3),
+                      offset: Offset(0, 3),
                     ),
                   ],
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _StatCol(label: "Level", value: "$level", color: const Color(0xFF3E2723)),
+                    _StatCol(label: "Level", value: "$level", color: AppColors.textDark),
                     Container(height: 36, width: 1, color: const Color(0xFFF0EAE4)),
-                    _StatCol(label: "XP", value: "$xp", color: const Color(0xFF3E2723)),
+                    _StatCol(label: "XP", value: "$xp", color: AppColors.textDark),
                     Container(height: 36, width: 1, color: const Color(0xFFF0EAE4)),
                     _StatCol(label: "Hearts", value: "$hearts", color: const Color(0xFFE53935)),
                   ],
                 ),
               ).animate().fadeIn(duration: 400.ms, delay: 150.ms),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
 
               // Section: "This Week"
               Text(
@@ -138,7 +138,7 @@ class ProfileStatsScreen extends StatelessWidget {
                 style: GoogleFonts.fredoka(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF5D3A1A),
+                  color: AppColors.warmBrown,
                 ),
               ),
               const SizedBox(height: 12),
@@ -149,12 +149,12 @@ class ProfileStatsScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(AppRadius.r24),
-                  border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
-                  boxShadow: [
+                  border: Border.all(color: AppColors.borderSoft, width: 1.2),
+                  boxShadow: const [
                     BoxShadow(
-                      color: const Color(0x084A3728),
+                      color: Color(0x084A3728),
                       blurRadius: 10,
-                      offset: const Offset(0, 3),
+                      offset: Offset(0, 3),
                     ),
                   ],
                 ),
@@ -198,7 +198,7 @@ class _StatCol extends StatelessWidget {
           style: GoogleFonts.quicksand(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: const Color(0xFF795548),
+            color: AppColors.warmBrownLight,
           ),
         ),
         const SizedBox(height: 6),

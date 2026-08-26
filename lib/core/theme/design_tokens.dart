@@ -4,15 +4,15 @@ import 'package:flutter/material.dart';
 /// "Tiny friends. Big reminders."
 class AppColors {
   // Primary & Backgrounds
-  static const Color donkeyBlue = Color(0xFF5D8BCE);
-  static const Color donkeyBlueLight = Color(0xFFEBF2FA);
-  static const Color donkeyBlueDark = Color(0xFF3B68A6);
-  static const Color donkeyBlueGlow = Color(0x335D8BCE);
+  static const Color donkeyBlue = Color(0xFF6FA8E8);
+  static const Color donkeyBlueLight = Color(0xFFEAF4FF);
+  static const Color donkeyBlueDark = Color(0xFF4F8FD8);
+  static const Color donkeyBlueGlow = Color(0x336FA8E8);
 
-  static const Color warmCream = Color(0xFFFAF7F2);
+  static const Color warmCream = Color(0xFFFAF6F0);
   static const Color ivorySurface = Color(0xFFFFFDF9);
   static const Color cardSurface = Color(0xFFFFFFFF);
-  static const Color darkAlertSurface = Color(0xFF2B3545);
+  static const Color darkAlertSurface = Color(0xFF263238);
 
   // Dark Theme Palette
   static const Color darkBg = Color(0xFF1E1B18);
@@ -24,11 +24,11 @@ class AppColors {
   static const Color darkTextMuted = Color(0xFFA69A90);
 
   // Text Colors (warm charcoal/brown hierarchy)
-  static const Color textDark = Color(0xFF2E241E);
-  static const Color warmBrown = Color(0xFF4A3728);
-  static const Color warmBrownLight = Color(0xFF7A6B60);
+  static const Color textDark = Color(0xFF3E2723);
+  static const Color warmBrown = Color(0xFF5D3A1A);
+  static const Color warmBrownLight = Color(0xFF795548);
   static const Color warmBrownSubtle = Color(0xFFA89F91);
-  static const Color borderSoft = Color(0xFFEDE8E1);
+  static const Color borderSoft = Color(0xFFEDE0D4);
   static const Color borderSubtle = Color(0xFFF4EFEA);
 
   // Companion Accents
@@ -58,23 +58,23 @@ class AppColors {
   static const Color puppyLight = Color(0xFFFDF6EE);
 
   // Donkey (Faithful Friend) - Sky Blue & Warm Gold
-  static const Color donkeyPrimary = Color(0xFF5D8BCE);
-  static const Color donkeyLight = Color(0xFFEBF2FA);
+  static const Color donkeyPrimary = Color(0xFF6FA8E8);
+  static const Color donkeyLight = Color(0xFFEAF4FF);
   static const Color donkeyAccent = Color(0xFFF9BF3B);
 
   // Functional Status Colors
-  static const Color success = Color(0xFF48BB78);
+  static const Color success = Color(0xFF4CAF50);
   static const Color successLight = Color(0xFFEDFBF2);
-  static const Color warning = Color(0xFFF39C12);
+  static const Color warning = Color(0xFFFFA726);
   static const Color warningLight = Color(0xFFFEF9E7);
-  static const Color danger = Color(0xFFE74C3C);
+  static const Color danger = Color(0xFFE57373);
   static const Color dangerLight = Color(0xFFFDEDEC);
 
   // Legacy Aliases
-  static const Color textMuted = Color(0xFF7A6B60);
-  static const Color pastelBlue = Color(0xFFEBF2FA);
-  static const Color statusCompleted = Color(0xFF48BB78);
-  static const Color softBorder = Color(0xFFEDE8E1);
+  static const Color textMuted = Color(0xFF795548);
+  static const Color pastelBlue = Color(0xFFEAF4FF);
+  static const Color statusCompleted = Color(0xFF4CAF50);
+  static const Color softBorder = Color(0xFFEDE0D4);
 }
 
 class AppSpacing {

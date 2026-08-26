@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 
 class DonkeyCalendarStrip extends StatelessWidget {
@@ -13,18 +14,24 @@ class DonkeyCalendarStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Generate dates for current week or relative 7-day strip centered on selected date
+    // Generate dates for current week centered around selectedDate
     final startOfWeek = selectedDate.subtract(Duration(days: selectedDate.weekday % 7));
     final days = List.generate(7, (i) => startOfWeek.add(Duration(days: i)));
     final dayLetters = ["S", "M", "T", "W", "T", "F", "S"];
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
       decoration: BoxDecoration(
-        color: AppColors.cardSurface,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(AppRadius.r24),
         border: Border.all(color: AppColors.borderSoft, width: 1.2),
-        boxShadow: AppShadows.soft,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x064A3728),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -42,17 +49,17 @@ class DonkeyCalendarStrip extends StatelessWidget {
               children: [
                 Text(
                   letter,
-                  style: TextStyle(
+                  style: GoogleFonts.quicksand(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: isSelected ? AppColors.donkeyBlue : AppColors.warmBrownSubtle,
+                    color: isSelected ? AppColors.donkeyBlue : AppColors.warmBrownLight,
                   ),
                 ),
                 const SizedBox(height: 6),
                 AnimatedContainer(
                   duration: AppAnimations.fast,
-                  width: 38,
-                  height: 38,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: isSelected ? AppColors.donkeyBlue : Colors.transparent,
@@ -69,9 +76,9 @@ class DonkeyCalendarStrip extends StatelessWidget {
                   alignment: Alignment.center,
                   child: Text(
                     "${day.day}",
-                    style: TextStyle(
+                    style: GoogleFonts.fredoka(
                       fontSize: 14,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: isSelected ? Colors.white : AppColors.textDark,
                     ),
                   ),

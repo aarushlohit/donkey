@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/mascots/data/mascot_registry.dart';
 import 'package:donkey/shared/widgets/donkey_button.dart';
 
@@ -19,7 +20,7 @@ class RevokeAccessScreen extends StatelessWidget {
     final mochi = MascotRegistry.mochi;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFBF7),
+      backgroundColor: AppColors.warmCream,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
@@ -36,9 +37,9 @@ class RevokeAccessScreen extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFE8DFD8)),
+                        border: Border.all(color: AppColors.borderSoft),
                       ),
-                      child: const Icon(Icons.arrow_back_rounded, color: Color(0xFF5D3A1A), size: 20),
+                      child: const Icon(Icons.arrow_back_rounded, color: AppColors.warmBrown, size: 20),
                     ),
                   ),
                   const Spacer(),
@@ -46,13 +47,13 @@ class RevokeAccessScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              // Title: "Revoke Access"
+              // Title: "Revoke Access" (Mockup Screen #15)
               Text(
                 "Revoke Access",
                 style: GoogleFonts.fredoka(
                   fontSize: 26,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF5D3A1A),
+                  color: AppColors.warmBrown,
                 ),
               ).animate().fadeIn(duration: 400.ms),
 
@@ -80,7 +81,7 @@ class RevokeAccessScreen extends StatelessWidget {
                 style: GoogleFonts.fredoka(
                   fontWeight: FontWeight.w700,
                   fontSize: 18,
-                  color: const Color(0xFF3E2723),
+                  color: AppColors.textDark,
                   height: 1.3,
                 ),
                 textAlign: TextAlign.center,
@@ -90,7 +91,7 @@ class RevokeAccessScreen extends StatelessWidget {
                 "They won't be able to send you\nany more reminders.",
                 style: GoogleFonts.quicksand(
                   fontSize: 14,
-                  color: const Color(0xFF795548),
+                  color: AppColors.warmBrownLight,
                   fontWeight: FontWeight.w500,
                   height: 1.35,
                 ),

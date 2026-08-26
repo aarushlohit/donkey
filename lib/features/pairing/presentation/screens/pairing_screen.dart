@@ -71,24 +71,24 @@ class _PairingScreenState extends State<PairingScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r24)),
-        backgroundColor: const Color(0xFFFBF8F3),
+        backgroundColor: AppColors.warmCream,
         title: Text(
           "Enter Friend's Code 🌸",
-          style: GoogleFonts.fredoka(fontWeight: FontWeight.w700, color: const Color(0xFF5D3A1A)),
+          style: GoogleFonts.fredoka(fontWeight: FontWeight.w700, color: AppColors.warmBrown),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               "Type the 6-character code shared by your friend.",
-              style: GoogleFonts.quicksand(fontSize: 13, color: const Color(0xFF795548)),
+              style: GoogleFonts.quicksand(fontSize: 13, color: AppColors.warmBrownLight),
             ),
             const SizedBox(height: 16),
             Container(
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(AppRadius.r16),
-                border: Border.all(color: const Color(0xFFE8DFD8)),
+                border: Border.all(color: AppColors.borderSoft),
               ),
               child: TextField(
                 controller: codeCtrl,
@@ -107,7 +107,7 @@ class _PairingScreenState extends State<PairingScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text("Cancel", style: GoogleFonts.quicksand(color: const Color(0xFF795548), fontWeight: FontWeight.w700)),
+            child: Text("Cancel", style: GoogleFonts.quicksand(color: AppColors.warmBrownLight, fontWeight: FontWeight.w700)),
           ),
           DonkeyButton(
             text: "Connect 💙",
@@ -129,7 +129,7 @@ class _PairingScreenState extends State<PairingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFBF7),
+      backgroundColor: AppColors.warmCream,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -140,9 +140,9 @@ class _PairingScreenState extends State<PairingScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFE8DFD8)),
+              border: Border.all(color: AppColors.borderSoft),
             ),
-            child: const Icon(Icons.arrow_back_rounded, color: Color(0xFF5D3A1A), size: 18),
+            child: const Icon(Icons.arrow_back_rounded, color: AppColors.warmBrown, size: 18),
           ),
         ),
         actions: [
@@ -151,7 +151,7 @@ class _PairingScreenState extends State<PairingScreen> {
             child: Text(
               "Enter Code",
               style: GoogleFonts.quicksand(
-                color: AppColors.donkeyBlue,
+                color: AppColors.donkeyBlueDark,
                 fontWeight: FontWeight.w800,
                 fontSize: 14,
               ),
@@ -165,13 +165,13 @@ class _PairingScreenState extends State<PairingScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Title
+              // Title (Mockup Screen #10)
               Text(
                 "Invite to your\nDonkey Circle",
                 style: GoogleFonts.fredoka(
                   fontSize: 26,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF5D3A1A),
+                  color: AppColors.warmBrown,
                   height: 1.25,
                 ),
                 textAlign: TextAlign.center,
@@ -181,7 +181,7 @@ class _PairingScreenState extends State<PairingScreen> {
                 "Share this code with someone\nyou trust",
                 style: GoogleFonts.quicksand(
                   fontSize: 14,
-                  color: const Color(0xFF795548),
+                  color: AppColors.warmBrownLight,
                   fontWeight: FontWeight.w600,
                   height: 1.35,
                 ),
@@ -189,14 +189,14 @@ class _PairingScreenState extends State<PairingScreen> {
               ).animate().fadeIn(duration: 400.ms, delay: 150.ms),
               const SizedBox(height: 24),
 
-              // Code Display Card (Soft Blue pill card matching Mockup #10)
+              // Code Display Card (Soft Sky-Blue card matching Mockup #10)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: AppColors.donkeyBlueLight,
                   borderRadius: BorderRadius.circular(AppRadius.r24),
-                  border: Border.all(color: const Color(0xFFDBEAFE), width: 1.5),
+                  border: Border.all(color: const Color(0xFFDCEEFF), width: 1.5),
                 ),
                 child: Column(
                   children: [
@@ -206,20 +206,20 @@ class _PairingScreenState extends State<PairingScreen> {
                         fontSize: 38,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 4.0,
-                        color: const Color(0xFF2563EB),
+                        color: AppColors.donkeyBlueDark,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.access_time_rounded, size: 14, color: Color(0xFF64748B)),
+                        const Icon(Icons.access_time_rounded, size: 14, color: AppColors.donkeyBlueDark),
                         const SizedBox(width: 4),
                         Text(
                           "Expires in $_formattedTime",
                           style: GoogleFonts.quicksand(
                             fontSize: 13,
-                            color: const Color(0xFF64748B),
+                            color: AppColors.donkeyBlueDark,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -236,12 +236,12 @@ class _PairingScreenState extends State<PairingScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(AppRadius.r24),
-                  border: Border.all(color: const Color(0xFFE8DFD8), width: 1.3),
-                  boxShadow: [
+                  border: Border.all(color: AppColors.borderSoft, width: 1.3),
+                  boxShadow: const [
                     BoxShadow(
-                      color: const Color(0x0A4A3728),
+                      color: Color(0x0A4A3728),
                       blurRadius: 12,
-                      offset: const Offset(0, 4),
+                      offset: Offset(0, 4),
                     ),
                   ],
                 ),
@@ -284,7 +284,7 @@ class _PairingScreenState extends State<PairingScreen> {
                     style: GoogleFonts.quicksand(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF795548),
+                      color: AppColors.warmBrownLight,
                     ),
                   ),
                 ),

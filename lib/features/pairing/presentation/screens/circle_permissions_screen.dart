@@ -27,7 +27,7 @@ class _CirclePermissionsScreenState extends State<CirclePermissionsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFBF7),
+      backgroundColor: AppColors.warmCream,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -38,9 +38,9 @@ class _CirclePermissionsScreenState extends State<CirclePermissionsScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFE8DFD8)),
+              border: Border.all(color: AppColors.borderSoft),
             ),
-            child: const Icon(Icons.arrow_back_rounded, color: Color(0xFF5D3A1A), size: 18),
+            child: const Icon(Icons.arrow_back_rounded, color: AppColors.warmBrown, size: 18),
           ),
         ),
         title: Text(
@@ -48,7 +48,7 @@ class _CirclePermissionsScreenState extends State<CirclePermissionsScreen> {
           style: GoogleFonts.fredoka(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF5D3A1A),
+            color: AppColors.warmBrown,
           ),
         ),
         centerTitle: true,
@@ -61,7 +61,7 @@ class _CirclePermissionsScreenState extends State<CirclePermissionsScreen> {
             children: [
               const SizedBox(height: 8),
 
-              // Permissions List
+              // Permissions List (Mockup Screen #14)
               _PermissionTile(
                 title: "Send reminders",
                 subtitle: "Allow ${widget.userName} to send you reminders",
@@ -95,7 +95,7 @@ class _CirclePermissionsScreenState extends State<CirclePermissionsScreen> {
 
               const SizedBox(height: 32),
 
-              // Remove from Circle Button (Outlined Red Pill)
+              // Remove from Circle Button (Outlined Red Pill - Mockup Screen #14)
               OutlinedButton(
                 onPressed: () {
                   Navigator.of(context).push(
@@ -157,12 +157,12 @@ class _PermissionTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(AppRadius.r20),
-        border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
-        boxShadow: [
+        border: Border.all(color: AppColors.borderSoft, width: 1.2),
+        boxShadow: const [
           BoxShadow(
-            color: const Color(0x084A3728),
+            color: Color(0x084A3728),
             blurRadius: 8,
-            offset: const Offset(0, 2),
+            offset: Offset(0, 2),
           ),
         ],
       ),
@@ -177,7 +177,7 @@ class _PermissionTile extends StatelessWidget {
                   style: GoogleFonts.fredoka(
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
-                    color: const Color(0xFF3E2723),
+                    color: AppColors.textDark,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -185,7 +185,7 @@ class _PermissionTile extends StatelessWidget {
                   subtitle,
                   style: GoogleFonts.quicksand(
                     fontSize: 12,
-                    color: const Color(0xFF795548),
+                    color: AppColors.warmBrownLight,
                     fontWeight: FontWeight.w500,
                   ),
                 ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/auth/data/auth_repository.dart';
@@ -6,9 +7,7 @@ import 'package:donkey/features/profile/presentation/screens/profile_stats_scree
 import 'package:donkey/features/pairing/presentation/screens/circle_screen.dart';
 import 'package:donkey/features/room/presentation/screens/donkey_room_screen.dart';
 import 'package:donkey/features/achievements/presentation/screens/achievements_screen.dart';
-import 'package:donkey/shared/widgets/donkey_top_bar.dart';
 import 'package:donkey/shared/widgets/donkey_avatar.dart';
-import 'package:donkey/shared/widgets/donkey_badge.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -18,21 +17,31 @@ class SettingsScreen extends StatelessWidget {
     final authRepo = context.watch<AuthRepository>();
     final user = authRepo.currentUser;
     final displayName = user?.displayName ?? "Aria";
-    final email = user?.email ?? "aria@example.com";
+    final email = user?.email ?? "ariaaa@example.com";
     final mascotId = user?.avatarMascotId ?? "donkey";
 
     return Scaffold(
       backgroundColor: AppColors.warmCream,
-      appBar: const DonkeyTopBar(
-        title: "Settings",
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          "Settings",
+          style: GoogleFonts.fredoka(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: AppColors.warmBrown,
+          ),
+        ),
+        centerTitle: true,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // User Card Header
+              // User Card Header (Mockup Screen #13)
               GestureDetector(
                 onTap: () {
                   Navigator.of(context).push(
@@ -42,16 +51,22 @@ class SettingsScreen extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   decoration: BoxDecoration(
-                    color: AppColors.cardSurface,
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(AppRadius.r24),
                     border: Border.all(color: AppColors.borderSoft, width: 1.2),
-                    boxShadow: AppShadows.soft,
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0x064A3728),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [
                       DonkeyAvatar(
                         mascotId: mascotId,
-                        size: 52,
+                        size: 48,
                         borderRadius: AppRadius.r16,
                       ),
                       const SizedBox(width: 14),
@@ -59,27 +74,18 @@ class SettingsScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                Text(
-                                  displayName,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 17,
-                                    color: AppColors.textDark,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                const DonkeyBadge(
-                                  text: "5 Day Streak 🔥",
-                                  type: DonkeyBadgeType.warning,
-                                ),
-                              ],
+                            Text(
+                              "$displayName 💙",
+                              style: GoogleFonts.fredoka(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 16,
+                                color: AppColors.textDark,
+                              ),
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 2),
                             Text(
                               email,
-                              style: const TextStyle(
+                              style: GoogleFonts.quicksand(
                                 fontSize: 12,
                                 color: AppColors.warmBrownLight,
                                 fontWeight: FontWeight.w500,
@@ -95,12 +101,12 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // Experience & Rooms Group
-              const Text(
+              // Companion & Experience Group
+              Text(
                 "COMPANION & FUN",
-                style: TextStyle(
+                style: GoogleFonts.fredoka(
                   fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 1.2,
                   color: AppColors.warmBrown,
                 ),
@@ -129,7 +135,7 @@ class SettingsScreen extends StatelessWidget {
                     },
                   ),
                   _SettingsTile(
-                    icon: Icons.pets_outlined,
+                    icon: Icons.people_outline_rounded,
                     title: "Donkey Circle",
                     subtitle: "Manage shared friends and reminders",
                     onTap: () {
@@ -142,12 +148,12 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // General Settings Group
-              const Text(
+              // Preferences & Account Group (Mockup Screen #13)
+              Text(
                 "PREFERENCES & ACCOUNT",
-                style: TextStyle(
+                style: GoogleFonts.fredoka(
                   fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 1.2,
                   color: AppColors.warmBrown,
                 ),
@@ -170,6 +176,11 @@ class SettingsScreen extends StatelessWidget {
                     onTap: () {},
                   ),
                   _SettingsTile(
+                    icon: Icons.palette_outlined,
+                    title: "Appearance",
+                    onTap: () {},
+                  ),
+                  _SettingsTile(
                     icon: Icons.lock_outline_rounded,
                     title: "Privacy & Security",
                     onTap: () {},
@@ -177,7 +188,7 @@ class SettingsScreen extends StatelessWidget {
                   _SettingsTile(
                     icon: Icons.info_outline_rounded,
                     title: "About Donkey",
-                    subtitle: "Version 1.0.0 • Made with 💙",
+                    subtitle: "Version 1.0.0 • Tiny friends, Big reminders",
                     onTap: () {},
                   ),
                   _SettingsTile(
@@ -190,25 +201,25 @@ class SettingsScreen extends StatelessWidget {
                         builder: (ctx) => AlertDialog(
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r24)),
                           backgroundColor: AppColors.warmCream,
-                          title: const Text(
+                          title: Text(
                             "Log out of Donkey? 🫏",
-                            style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.warmBrown, fontSize: 18),
+                            style: GoogleFonts.fredoka(fontWeight: FontWeight.w700, color: AppColors.warmBrown, fontSize: 18),
                           ),
-                          content: const Text(
+                          content: Text(
                             "Your little companions will be waiting for your return! 🌸",
-                            style: TextStyle(fontSize: 13, color: AppColors.warmBrownLight),
+                            style: GoogleFonts.quicksand(fontSize: 13, color: AppColors.warmBrownLight),
                           ),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.pop(ctx),
-                              child: const Text("Stay", style: TextStyle(color: AppColors.warmBrownLight, fontWeight: FontWeight.w600)),
+                              child: Text("Stay", style: GoogleFonts.quicksand(color: AppColors.warmBrownLight, fontWeight: FontWeight.w700)),
                             ),
                             TextButton(
                               onPressed: () {
                                 Navigator.pop(ctx);
                                 context.read<AuthRepository>().signOut();
                               },
-                              child: const Text("Log Out", style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w800)),
+                              child: Text("Log Out", style: GoogleFonts.quicksand(color: AppColors.danger, fontWeight: FontWeight.w800)),
                             ),
                           ],
                         ),
@@ -235,10 +246,16 @@ class _SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardSurface,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(AppRadius.r20),
         border: Border.all(color: AppColors.borderSoft, width: 1.2),
-        boxShadow: AppShadows.soft,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x064A3728),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         children: children,
@@ -276,8 +293,8 @@ class _SettingsTile extends StatelessWidget {
       ),
       title: Text(
         title,
-        style: TextStyle(
-          fontWeight: FontWeight.w700,
+        style: GoogleFonts.fredoka(
+          fontWeight: FontWeight.w600,
           fontSize: 14,
           color: isDanger ? AppColors.danger : AppColors.textDark,
         ),
@@ -285,7 +302,7 @@ class _SettingsTile extends StatelessWidget {
       subtitle: subtitle != null
           ? Text(
               subtitle!,
-              style: const TextStyle(fontSize: 11, color: AppColors.warmBrownLight),
+              style: GoogleFonts.quicksand(fontSize: 11, color: AppColors.warmBrownLight),
             )
           : null,
       trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.warmBrownSubtle, size: 20),
@@ -293,4 +310,3 @@ class _SettingsTile extends StatelessWidget {
     );
   }
 }
-

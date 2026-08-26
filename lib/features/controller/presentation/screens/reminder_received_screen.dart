@@ -30,7 +30,7 @@ class ReminderReceivedScreen extends StatelessWidget {
         : "Hey! Don't forget your ${task.title}! 🌸";
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF7F2), // Warm soft cream
+      backgroundColor: AppColors.warmCream,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -47,9 +47,9 @@ class ReminderReceivedScreen extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFE8DFD8)),
+                        border: Border.all(color: AppColors.borderSoft),
                       ),
-                      child: const Icon(Icons.arrow_back_rounded, color: Color(0xFF5D3A1A), size: 20),
+                      child: const Icon(Icons.arrow_back_rounded, color: AppColors.warmBrown, size: 20),
                     ),
                   ),
                   const Spacer(),
@@ -57,7 +57,7 @@ class ReminderReceivedScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
 
-              // Header: "<Sender> 💗 sent you a reminder"
+              // Header: "<Sender> 💗 sent you a reminder" (Mockup Screen #12)
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -66,7 +66,7 @@ class ReminderReceivedScreen extends StatelessWidget {
                     style: GoogleFonts.fredoka(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF5D3A1A),
+                      color: AppColors.warmBrown,
                     ),
                   ),
                   Text(
@@ -74,7 +74,7 @@ class ReminderReceivedScreen extends StatelessWidget {
                     style: GoogleFonts.quicksand(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF795548),
+                      color: AppColors.warmBrownLight,
                     ),
                   ),
                 ],
@@ -102,19 +102,19 @@ class ReminderReceivedScreen extends StatelessWidget {
 
               const SizedBox(height: 16),
 
-              // Reminder Details Card
+              // Reminder Details Card (Mockup Screen #12)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(AppRadius.r24),
-                  border: Border.all(color: const Color(0xFFE8DFD8), width: 1.3),
-                  boxShadow: [
+                  border: Border.all(color: AppColors.borderSoft, width: 1.3),
+                  boxShadow: const [
                     BoxShadow(
-                      color: const Color(0x0A4A3728),
+                      color: Color(0x0A4A3728),
                       blurRadius: 12,
-                      offset: const Offset(0, 4),
+                      offset: Offset(0, 4),
                     ),
                   ],
                 ),
@@ -126,7 +126,7 @@ class ReminderReceivedScreen extends StatelessWidget {
                       style: GoogleFonts.fredoka(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF3E2723),
+                        color: AppColors.textDark,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -139,7 +139,7 @@ class ReminderReceivedScreen extends StatelessWidget {
                           style: GoogleFonts.quicksand(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: const Color(0xFF795548),
+                            color: AppColors.warmBrownLight,
                           ),
                         ),
                       ],
@@ -152,7 +152,7 @@ class ReminderReceivedScreen extends StatelessWidget {
                       style: GoogleFonts.quicksand(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF5D3A1A),
+                        color: AppColors.warmBrown,
                         fontStyle: FontStyle.italic,
                         height: 1.35,
                       ),
@@ -226,7 +226,7 @@ class ReminderReceivedScreen extends StatelessWidget {
                       onPressed: onOpen ?? () => Navigator.of(context).pop(),
                       style: OutlinedButton.styleFrom(
                         backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF5D3A1A),
+                        foregroundColor: AppColors.warmBrown,
                         side: const BorderSide(color: Color(0xFFE0D5C9), width: 1.2),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),

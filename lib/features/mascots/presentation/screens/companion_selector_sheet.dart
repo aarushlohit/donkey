@@ -37,7 +37,7 @@ class _CompanionSelectorSheetState extends State<CompanionSelectorSheet> {
 
     return Container(
       decoration: const BoxDecoration(
-        color: Color(0xFFFDFBF7),
+        color: AppColors.warmCream,
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -51,14 +51,14 @@ class _CompanionSelectorSheetState extends State<CompanionSelectorSheet> {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFE8DFD8),
+                color: AppColors.borderSoft,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
           const SizedBox(height: 12),
 
-          // Header
+          // Header (Mockup Screen #5)
           Center(
             child: Column(
               children: [
@@ -67,16 +67,16 @@ class _CompanionSelectorSheetState extends State<CompanionSelectorSheet> {
                   style: GoogleFonts.fredoka(
                     fontWeight: FontWeight.w700,
                     fontSize: 20,
-                    color: const Color(0xFF5D3A1A),
+                    color: AppColors.warmBrown,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Text(
                   "They will remind you in their own cute way 💙",
                   style: GoogleFonts.quicksand(
                     fontSize: 13,
-                    color: const Color(0xFF795548),
-                    fontWeight: FontWeight.w500,
+                    color: AppColors.warmBrownLight,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -84,7 +84,7 @@ class _CompanionSelectorSheetState extends State<CompanionSelectorSheet> {
           ),
           const SizedBox(height: 16),
 
-          // List of companion options (Mockup Screen #5)
+          // List of companion options
           Flexible(
             child: SingleChildScrollView(
               child: ListView.separated(
@@ -102,12 +102,12 @@ class _CompanionSelectorSheetState extends State<CompanionSelectorSheet> {
                       widget.onCompanionSelected?.call(mascot);
                     },
                     child: Container(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       decoration: BoxDecoration(
-                        color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
+                        color: isSelected ? AppColors.donkeyBlueLight : Colors.white,
                         borderRadius: BorderRadius.circular(AppRadius.r20),
                         border: Border.all(
-                          color: isSelected ? AppColors.donkeyBlue : const Color(0xFFE8DFD8),
+                          color: isSelected ? AppColors.donkeyBlue : AppColors.borderSoft,
                           width: isSelected ? 1.5 : 1.2,
                         ),
                         boxShadow: [
@@ -131,19 +131,19 @@ class _CompanionSelectorSheetState extends State<CompanionSelectorSheet> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  "${mascot.name} — ${mascot.personality.split(' ').first}",
+                                  "${mascot.name} — ${mascot.displayName == 'Mimi' ? 'Cat' : mascot.displayName == 'Mochi' ? 'Teddy' : mascot.displayName == 'Bunny' ? 'Rabbit' : mascot.displayName == 'Panda' ? 'Panda' : mascot.displayName == 'Puppy' ? 'Dog' : 'Donkey'}",
                                   style: GoogleFonts.fredoka(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF3E2723),
+                                    color: AppColors.textDark,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  mascot.description,
+                                  mascot.subtitle,
                                   style: GoogleFonts.quicksand(
                                     fontSize: 12,
-                                    color: const Color(0xFF795548),
+                                    color: AppColors.warmBrownLight,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -157,7 +157,7 @@ class _CompanionSelectorSheetState extends State<CompanionSelectorSheet> {
                               shape: BoxShape.circle,
                               color: isSelected ? AppColors.donkeyBlue : Colors.transparent,
                               border: Border.all(
-                                color: isSelected ? AppColors.donkeyBlue : const Color(0xFFBDBDBD),
+                                color: isSelected ? AppColors.donkeyBlue : AppColors.warmBrownSubtle,
                                 width: 2,
                               ),
                             ),

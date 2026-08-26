@@ -54,12 +54,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFBF7),
+      backgroundColor: AppColors.warmCream,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left_rounded, color: Color(0xFF5D3A1A), size: 28),
+          icon: const Icon(Icons.chevron_left_rounded, color: AppColors.warmBrown, size: 28),
           onPressed: _prevMonth,
         ),
         title: Text(
@@ -67,13 +67,13 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           style: GoogleFonts.fredoka(
             fontSize: 20,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF5D3A1A),
+            color: AppColors.warmBrown,
           ),
         ),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.chevron_right_rounded, color: Color(0xFF5D3A1A), size: 28),
+            icon: const Icon(Icons.chevron_right_rounded, color: AppColors.warmBrown, size: 28),
             onPressed: _nextMonth,
           ),
         ],
@@ -106,7 +106,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           color: isSelected ? AppColors.donkeyBlueLight : Colors.white,
                           borderRadius: BorderRadius.circular(AppRadius.pill),
                           border: Border.all(
-                            color: isSelected ? AppColors.donkeyBlue : const Color(0xFFE8DFD8),
+                            color: isSelected ? AppColors.donkeyBlue : AppColors.borderSoft,
                             width: 1.2,
                           ),
                         ),
@@ -115,7 +115,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           style: GoogleFonts.quicksand(
                             fontSize: 13,
                             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                            color: isSelected ? AppColors.donkeyBlue : const Color(0xFF795548),
+                            color: isSelected ? AppColors.donkeyBlueDark : AppColors.warmBrownLight,
                           ),
                         ),
                       ),
@@ -131,7 +131,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 style: GoogleFonts.fredoka(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF5D3A1A),
+                  color: AppColors.warmBrown,
                 ),
               ),
               const SizedBox(height: 10),
@@ -168,7 +168,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   style: GoogleFonts.fredoka(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF5D3A1A),
+                    color: AppColors.warmBrown,
                   ),
                 ),
                 const SizedBox(height: 10),

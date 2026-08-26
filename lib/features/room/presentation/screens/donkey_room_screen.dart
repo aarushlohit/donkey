@@ -31,7 +31,7 @@ class _DonkeyRoomScreenState extends State<DonkeyRoomScreen> {
     final hearts = user?.hearts ?? 5;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFBF7),
+      backgroundColor: AppColors.warmCream,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -42,19 +42,19 @@ class _DonkeyRoomScreenState extends State<DonkeyRoomScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFE8DFD8)),
+              border: Border.all(color: AppColors.borderSoft),
             ),
-            child: const Icon(Icons.arrow_back_rounded, color: Color(0xFF5D3A1A), size: 18),
+            child: const Icon(Icons.arrow_back_rounded, color: AppColors.warmBrown, size: 18),
           ),
         ),
         actions: [
-          // Hearts Badge
+          // Hearts Badge (Mockup Screen #16)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: Border.all(color: const Color(0xFFE8DFD8)),
+              border: Border.all(color: AppColors.borderSoft),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -66,7 +66,7 @@ class _DonkeyRoomScreenState extends State<DonkeyRoomScreen> {
                   style: GoogleFonts.fredoka(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF3E2723),
+                    color: AppColors.textDark,
                   ),
                 ),
               ],
@@ -81,7 +81,7 @@ class _DonkeyRoomScreenState extends State<DonkeyRoomScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: Border.all(color: const Color(0xFFE8DFD8)),
+              border: Border.all(color: AppColors.borderSoft),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -93,7 +93,7 @@ class _DonkeyRoomScreenState extends State<DonkeyRoomScreen> {
                   style: GoogleFonts.fredoka(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF3E2723),
+                    color: AppColors.textDark,
                   ),
                 ),
               ],
@@ -111,12 +111,12 @@ class _DonkeyRoomScreenState extends State<DonkeyRoomScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(AppRadius.r20),
-                border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
-                boxShadow: [
+                border: Border.all(color: AppColors.borderSoft, width: 1.2),
+                boxShadow: const [
                   BoxShadow(
-                    color: const Color(0x0A4A3728),
+                    color: Color(0x0A4A3728),
                     blurRadius: 10,
-                    offset: const Offset(0, 3),
+                    offset: Offset(0, 3),
                   ),
                 ],
               ),
@@ -130,7 +130,7 @@ class _DonkeyRoomScreenState extends State<DonkeyRoomScreen> {
                       style: GoogleFonts.quicksand(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF5D3A1A),
+                        color: AppColors.warmBrown,
                       ),
                     ),
                   ),
@@ -144,12 +144,12 @@ class _DonkeyRoomScreenState extends State<DonkeyRoomScreen> {
                 margin: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(AppRadius.r28),
-                  border: Border.all(color: const Color(0xFFE8DFD8), width: 1.5),
-                  boxShadow: [
+                  border: Border.all(color: AppColors.borderSoft, width: 1.5),
+                  boxShadow: const [
                     BoxShadow(
-                      color: const Color(0x104A3728),
+                      color: Color(0x104A3728),
                       blurRadius: 16,
-                      offset: const Offset(0, 6),
+                      offset: Offset(0, 6),
                     ),
                   ],
                 ),
@@ -231,7 +231,7 @@ class _DonkeyRoomScreenState extends State<DonkeyRoomScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(AppRadius.r24),
-                border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                border: Border.all(color: AppColors.borderSoft, width: 1.2),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -305,7 +305,7 @@ class _RoomNavBtn extends StatelessWidget {
             style: GoogleFonts.quicksand(
               fontSize: 11,
               fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-              color: isSelected ? AppColors.donkeyBlue : const Color(0xFF795548),
+              color: isSelected ? AppColors.donkeyBlue : AppColors.warmBrownLight,
             ),
           ),
         ],

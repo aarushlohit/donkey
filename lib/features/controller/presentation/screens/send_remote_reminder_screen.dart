@@ -29,7 +29,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
   final List<Map<String, String>> _presets = [
     {"label": "NPTEL", "icon": "📚", "msg": "Hey! Don't forget your NPTEL assignment! 📚", "mascot": "mimi"},
     {"label": "Lunch", "icon": "🍲", "msg": "Time for a healthy lunch break! 🍲", "mascot": "mochi"},
-    {"label": "Health", "icon": "💊", "msg": "Remember to take your vitamins and water! 💊", "mascot": "bunny"},
+    {"label": "Health", "icon": "💚", "msg": "Remember to take your vitamins and water! 💊", "mascot": "bunny"},
     {"label": "Night", "icon": "🌙", "msg": "Time to wind down for a cozy night! 🌙", "mascot": "panda"},
     {"label": "Workout", "icon": "🏃", "msg": "Let's go for a quick stretch and workout! 🏃", "mascot": "puppy"},
     {"label": "Custom", "icon": "✨", "msg": "A little cheer for you today! 💗", "mascot": "donkey"},
@@ -54,7 +54,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
     final mascot = MascotRegistry.getById(_selectedMascotId);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFBF7),
+      backgroundColor: AppColors.warmCream,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -65,9 +65,9 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFE8DFD8)),
+              border: Border.all(color: AppColors.borderSoft),
             ),
-            child: const Icon(Icons.arrow_back_rounded, color: Color(0xFF5D3A1A), size: 18),
+            child: const Icon(Icons.arrow_back_rounded, color: AppColors.warmBrown, size: 18),
           ),
         ),
         title: Text(
@@ -75,7 +75,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
           style: GoogleFonts.fredoka(
             fontSize: 20,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF5D3A1A),
+            color: AppColors.warmBrown,
           ),
         ),
         centerTitle: true,
@@ -86,13 +86,13 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // To Recipient Selector Row
+              // To Recipient Selector Row (Mockup Screen #11)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(AppRadius.r20),
-                  border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                  border: Border.all(color: AppColors.borderSoft, width: 1.2),
                 ),
                 child: Row(
                   children: [
@@ -100,7 +100,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                       "To",
                       style: GoogleFonts.quicksand(
                         fontSize: 13,
-                        color: const Color(0xFF795548),
+                        color: AppColors.warmBrownLight,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -110,11 +110,11 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                       style: GoogleFonts.fredoka(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF3E2723),
+                        color: AppColors.textDark,
                       ),
                     ),
                     const Spacer(),
-                    const Icon(Icons.chevron_right_rounded, color: Color(0xFF795548)),
+                    const Icon(Icons.chevron_right_rounded, color: AppColors.warmBrownLight),
                   ],
                 ),
               ),
@@ -127,7 +127,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1.1,
-                  color: const Color(0xFF5D3A1A),
+                  color: AppColors.warmBrown,
                 ),
               ),
               const SizedBox(height: 8),
@@ -152,7 +152,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                             color: isSel ? AppColors.donkeyBlueLight : Colors.white,
                             borderRadius: BorderRadius.circular(AppRadius.pill),
                             border: Border.all(
-                              color: isSel ? AppColors.donkeyBlue : const Color(0xFFE8DFD8),
+                              color: isSel ? AppColors.donkeyBlue : AppColors.borderSoft,
                               width: 1.2,
                             ),
                           ),
@@ -166,7 +166,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                                 style: GoogleFonts.quicksand(
                                   fontSize: 13,
                                   fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
-                                  color: isSel ? AppColors.donkeyBlue : const Color(0xFF5D3A1A),
+                                  color: isSel ? AppColors.donkeyBlueDark : AppColors.warmBrown,
                                 ),
                               ),
                             ],
@@ -186,7 +186,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1.1,
-                  color: const Color(0xFF5D3A1A),
+                  color: AppColors.warmBrown,
                 ),
               ),
               const SizedBox(height: 6),
@@ -194,7 +194,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(AppRadius.r20),
-                  border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                  border: Border.all(color: AppColors.borderSoft, width: 1.2),
                 ),
                 child: TextField(
                   controller: _msgController,
@@ -202,7 +202,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                   style: GoogleFonts.quicksand(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF3E2723),
+                    color: AppColors.textDark,
                   ),
                   decoration: const InputDecoration(
                     border: InputBorder.none,
@@ -219,7 +219,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1.1,
-                  color: const Color(0xFF5D3A1A),
+                  color: AppColors.warmBrown,
                 ),
               ),
               const SizedBox(height: 6),
@@ -242,7 +242,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(AppRadius.r16),
-                          border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                          border: Border.all(color: AppColors.borderSoft, width: 1.2),
                         ),
                         child: Row(
                           children: [
@@ -250,7 +250,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                             const SizedBox(width: 8),
                             Text(
                               DateFormat("EEE, dd MMM yyyy").format(_selectedDate),
-                              style: GoogleFonts.quicksand(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF3E2723)),
+                              style: GoogleFonts.quicksand(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textDark),
                             ),
                           ],
                         ),
@@ -273,7 +273,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(AppRadius.r16),
-                          border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                          border: Border.all(color: AppColors.borderSoft, width: 1.2),
                         ),
                         child: Row(
                           children: [
@@ -281,7 +281,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                             const SizedBox(width: 8),
                             Text(
                               _selectedTime.format(context),
-                              style: GoogleFonts.quicksand(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF3E2723)),
+                              style: GoogleFonts.quicksand(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textDark),
                             ),
                           ],
                         ),
@@ -299,7 +299,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1.1,
-                  color: const Color(0xFF5D3A1A),
+                  color: AppColors.warmBrown,
                 ),
               ),
               const SizedBox(height: 6),
@@ -308,13 +308,13 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(AppRadius.r16),
-                  border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                  border: Border.all(color: AppColors.borderSoft, width: 1.2),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     value: _repeatRule,
                     isExpanded: true,
-                    icon: const Icon(Icons.expand_more_rounded, color: Color(0xFF795548)),
+                    icon: const Icon(Icons.expand_more_rounded, color: AppColors.warmBrownLight),
                     items: _repeatOptions.map((opt) {
                       return DropdownMenuItem<String>(
                         value: opt,
@@ -323,7 +323,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                           style: GoogleFonts.quicksand(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: const Color(0xFF3E2723),
+                            color: AppColors.textDark,
                           ),
                         ),
                       );
@@ -343,7 +343,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1.1,
-                  color: const Color(0xFF5D3A1A),
+                  color: AppColors.warmBrown,
                 ),
               ),
               const SizedBox(height: 6),
@@ -364,7 +364,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(AppRadius.r20),
-                    border: Border.all(color: const Color(0xFFE8DFD8), width: 1.2),
+                    border: Border.all(color: AppColors.borderSoft, width: 1.2),
                   ),
                   child: Row(
                     children: [
@@ -375,15 +375,15 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        "${mascot.name} — ${mascot.personality.split(' ').first}",
+                        "${mascot.name} — ${mascot.displayName == 'Mimi' ? 'Cat' : mascot.displayName == 'Mochi' ? 'Teddy' : mascot.displayName == 'Bunny' ? 'Rabbit' : mascot.displayName == 'Panda' ? 'Panda' : mascot.displayName == 'Puppy' ? 'Dog' : 'Donkey'}",
                         style: GoogleFonts.fredoka(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: const Color(0xFF3E2723),
+                          color: AppColors.textDark,
                         ),
                       ),
                       const Spacer(),
-                      const Icon(Icons.chevron_right_rounded, color: Color(0xFF795548)),
+                      const Icon(Icons.chevron_right_rounded, color: AppColors.warmBrownLight),
                     ],
                   ),
                 ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
@@ -45,23 +46,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // ── Top Header ────────────────────────────────────────────────
+            // ── Top Header (Mockup Screen #2) ─────────────────────────────
             Padding(
               padding: const EdgeInsets.only(left: 20, right: 20, top: 20, bottom: 8),
               child: Column(
                 children: [
                   RichText(
                     textAlign: TextAlign.center,
-                    text: const TextSpan(
-                      style: TextStyle(
+                    text: TextSpan(
+                      style: GoogleFonts.fredoka(
                         fontSize: 26,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                         color: AppColors.warmBrown,
                         height: 1.25,
-                        letterSpacing: -0.5,
-                        fontFamily: 'Outfit',
                       ),
-                      children: [
+                      children: const [
                         TextSpan(text: 'Meet your\n'),
                         TextSpan(
                           text: 'Donkey friends ',
@@ -75,12 +74,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       .fadeIn(duration: 500.ms)
                       .slideY(begin: -0.2, end: 0, duration: 500.ms, curve: Curves.easeOutCubic),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     "They'll help you remember the little things in a cute way!",
-                    style: TextStyle(
+                    style: GoogleFonts.quicksand(
                       fontSize: 13,
                       color: AppColors.warmBrownLight,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                       height: 1.3,
                     ),
                     textAlign: TextAlign.center,

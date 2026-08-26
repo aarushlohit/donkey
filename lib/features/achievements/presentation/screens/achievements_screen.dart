@@ -72,7 +72,7 @@ class AchievementsScreen extends StatelessWidget {
     ];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFBF7),
+      backgroundColor: AppColors.warmCream,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -83,9 +83,9 @@ class AchievementsScreen extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFE8DFD8)),
+              border: Border.all(color: AppColors.borderSoft),
             ),
-            child: const Icon(Icons.arrow_back_rounded, color: Color(0xFF5D3A1A), size: 18),
+            child: const Icon(Icons.arrow_back_rounded, color: AppColors.warmBrown, size: 18),
           ),
         ),
         title: Text(
@@ -93,7 +93,7 @@ class AchievementsScreen extends StatelessWidget {
           style: GoogleFonts.fredoka(
             fontSize: 20,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF5D3A1A),
+            color: AppColors.warmBrown,
           ),
         ),
         centerTitle: true,
@@ -104,7 +104,7 @@ class AchievementsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Summary Cards (Current Streak & Total XP)
+              // Summary Cards (Current Streak & Total XP - Mockup Screen #17)
               Row(
                 children: [
                   Expanded(
@@ -143,9 +143,9 @@ class AchievementsScreen extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
+                        color: AppColors.donkeyBlueLight,
                         borderRadius: BorderRadius.circular(AppRadius.r24),
-                        border: Border.all(color: const Color(0xFFDBEAFE), width: 1.3),
+                        border: Border.all(color: const Color(0xFFDCEEFF), width: 1.3),
                       ),
                       child: Column(
                         children: [
@@ -154,7 +154,7 @@ class AchievementsScreen extends StatelessWidget {
                             style: GoogleFonts.quicksand(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF1E40AF),
+                              color: AppColors.donkeyBlueDark,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -163,7 +163,7 @@ class AchievementsScreen extends StatelessWidget {
                             style: GoogleFonts.fredoka(
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF2563EB),
+                              color: AppColors.donkeyBlueDark,
                             ),
                           ),
                         ],
@@ -180,7 +180,7 @@ class AchievementsScreen extends StatelessWidget {
                 style: GoogleFonts.fredoka(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF5D3A1A),
+                  color: AppColors.warmBrown,
                 ),
               ),
               const SizedBox(height: 16),
@@ -238,7 +238,7 @@ class AchievementsScreen extends StatelessWidget {
                         style: GoogleFonts.quicksand(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: unlocked ? const Color(0xFF3E2723) : const Color(0xFF9E9E9E),
+                          color: unlocked ? AppColors.textDark : const Color(0xFF9E9E9E),
                         ),
                         textAlign: TextAlign.center,
                         maxLines: 1,
