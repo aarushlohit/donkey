@@ -5,7 +5,7 @@ import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/auth/data/auth_repository.dart';
 import 'package:donkey/features/profile/presentation/screens/profile_stats_screen.dart';
 import 'package:donkey/features/pairing/presentation/screens/circle_screen.dart';
-import 'package:donkey/features/room/presentation/screens/donkey_room_screen.dart';
+import 'package:donkey/features/pairing/presentation/screens/circle_activity_sharing_screen.dart';
 import 'package:donkey/features/achievements/presentation/screens/achievements_screen.dart';
 import 'package:donkey/features/settings/presentation/screens/notification_settings_screen.dart';
 import 'package:donkey/shared/widgets/donkey_avatar.dart';
@@ -102,9 +102,9 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // Companion & Experience Group
+              // Companion & Achievements Group
               Text(
-                "COMPANION & FUN",
+                "ACHIEVEMENTS & CIRCLE",
                 style: GoogleFonts.fredoka(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -115,16 +115,6 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: 8),
               _SettingsGroup(
                 children: [
-                  _SettingsTile(
-                    icon: Icons.meeting_room_outlined,
-                    title: "Donkey Room",
-                    subtitle: "Hang out and check in on your friends",
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const DonkeyRoomScreen()),
-                      );
-                    },
-                  ),
                   _SettingsTile(
                     icon: Icons.emoji_events_outlined,
                     title: "Achievements & Badges",
@@ -173,7 +163,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   _SettingsTile(
                     icon: Icons.notifications_none_rounded,
-                    title: "Notifications & Alarms",
+                    title: "Notification & Alarm Controls",
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const NotificationSettingsScreen()),
@@ -181,14 +171,34 @@ class SettingsScreen extends StatelessWidget {
                     },
                   ),
                   _SettingsTile(
-                    icon: Icons.palette_outlined,
-                    title: "Appearance",
-                    onTap: () {},
+                    icon: Icons.share_location_rounded,
+                    title: "Circle Activity Sharing",
+                    subtitle: "Opt-in controls for shared reminder status",
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const CircleActivitySharingScreen()),
+                      );
+                    },
+                  ),
+                  _SettingsTile(
+                    icon: Icons.devices_rounded,
+                    title: "Device Sessions",
+                    subtitle: "Active on this Android device",
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text("Current device: Active session 📱")),
+                      );
+                    },
                   ),
                   _SettingsTile(
                     icon: Icons.lock_outline_rounded,
                     title: "Privacy & Security",
-                    onTap: () {},
+                    subtitle: "Audit log and permissions",
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const CircleActivitySharingScreen()),
+                      );
+                    },
                   ),
                   _SettingsTile(
                     icon: Icons.info_outline_rounded,

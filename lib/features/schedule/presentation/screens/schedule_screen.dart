@@ -152,9 +152,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
               if (tasks.isEmpty)
                 DonkeyEmptyState(
-                  title: 'No reminders for this day',
-                  subtitle: "Enjoy your free time or add a new reminder! 🌸",
-                  buttonText: 'Add Reminder',
+                  title: 'No upcoming schedules',
+                  subtitle: "You've got a wonderfully empty day ✨",
+                  buttonText: '+ Add Reminder',
                   onButtonPressed: widget.onOpenCreateTask,
                   mascotId: userMascotId,
                   mascotState: 'idle',

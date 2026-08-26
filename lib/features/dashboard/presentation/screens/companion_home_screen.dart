@@ -6,6 +6,8 @@ import 'package:donkey/features/tasks/data/task_repository.dart';
 import 'package:donkey/features/tasks/domain/models/task_model.dart';
 import 'package:donkey/features/auth/data/auth_repository.dart';
 import 'package:donkey/features/tasks/presentation/screens/reminder_arrived_screen.dart';
+import 'package:donkey/shared/widgets/donkey_drawer.dart';
+import 'package:donkey/features/notifications/presentation/screens/notification_center_sheet.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CompanionHomeScreen
@@ -25,11 +27,13 @@ import 'package:donkey/features/tasks/presentation/screens/reminder_arrived_scre
 class CompanionHomeScreen extends StatelessWidget {
   final VoidCallback? onOpenCreateTask;
   final VoidCallback? onOpenSchedule;
+  final Function(int tabIndex)? onNavigateTab;
 
   const CompanionHomeScreen({
     super.key,
     this.onOpenCreateTask,
     this.onOpenSchedule,
+    this.onNavigateTab,
   });
 
   String _greetingText(int hour) {
@@ -80,14 +84,32 @@ class CompanionHomeScreen extends StatelessWidget {
             ),
           ];
 
+    final hasUnread = liveTasks.any((t) => !t.isCompleted);
+
     return Scaffold(
       backgroundColor: const Color(0xFFFAF6F0),
+      drawer: DonkeyDrawer(
+        onNavigateTab: (idx) {
+          if (onNavigateTab != null) onNavigateTab!(idx);
+        },
+        onOpenCreateTask: onOpenCreateTask,
+      ),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // ── HEADER ───────────────────────────────────────────────────
-            _HomeHeader(),
+            _HomeHeader(
+              hasUnread: hasUnread,
+              onOpenNotifications: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (ctx) => const NotificationCenterSheet(),
+                );
+              },
+            ),
 
             // ── GREETING ─────────────────────────────────────────────────
             _GreetingSection(
@@ -165,6 +187,14 @@ class CompanionHomeScreen extends StatelessWidget {
 // Header
 // ─────────────────────────────────────────────────────────────────────────────
 class _HomeHeader extends StatelessWidget {
+  final bool hasUnread;
+  final VoidCallback onOpenNotifications;
+
+  const _HomeHeader({
+    required this.hasUnread,
+    required this.onOpenNotifications,
+  });
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -172,10 +202,11 @@ class _HomeHeader extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          IconButton(
-            icon: const Icon(Icons.menu_rounded,
-                color: Color(0xFF4A3728), size: 26),
-            onPressed: () {},
+          Builder(
+            builder: (ctx) => IconButton(
+              icon: const Icon(Icons.menu_rounded, color: Color(0xFF4A3728), size: 26),
+              onPressed: () => Scaffold.of(ctx).openDrawer(),
+            ),
           ),
           Text(
             "DONKEY",
@@ -186,10 +217,26 @@ class _HomeHeader extends StatelessWidget {
               color: const Color(0xFF5D3A1A),
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.notifications_none_rounded,
-                color: Color(0xFF4A3728), size: 26),
-            onPressed: () {},
+          Stack(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.notifications_none_rounded, color: Color(0xFF4A3728), size: 26),
+                onPressed: onOpenNotifications,
+              ),
+              if (hasUnread)
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: AppColors.donkeyBlue,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ],
       ),

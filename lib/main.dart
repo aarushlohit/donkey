@@ -135,13 +135,13 @@ class _AppFlowRootState extends State<AppFlowRoot> {
                   },
                 );
               case UnauthenticatedStage.signup:
-                return SignUpScreen(
+                return SignupScreen(
                   onLoginTap: () {
                     setState(() {
                       _unauthStage = UnauthenticatedStage.login;
                     });
                   },
-                  onSignUpSuccess: () {
+                  onSignupSuccess: () {
                     // State machine automatically switches to Onboarding once auth succeeds
                   },
                 );
@@ -201,6 +201,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       CompanionHomeScreen(
         onOpenCreateTask: _openCreateTaskSheet,
         onOpenSchedule: () => setState(() => _currentIndex = 2),
+        onNavigateTab: (idx) => setState(() => _currentIndex = idx),
       ),
       const SizedBox.shrink(),
       ScheduleScreen(

@@ -26,9 +26,9 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
 
   String _category = "Study";
   DateTime _selectedDate = DateTime.now();
-  TimeOfDay _selectedTime = const TimeOfDay(hour: 13, minute: 0);
+  TimeOfDay _selectedTime = TimeOfDay.now();
   String _repeatRule = "Every Day";
-  String _selectedMascotId = "mochi";
+  String _selectedMascotId = "mimi";
   bool _isSaving = false;
 
   final List<String> _repeatOptions = [
@@ -52,6 +52,7 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
   void initState() {
     super.initState();
     _titleController.addListener(_onTitleChanged);
+    _onTitleChanged();
   }
 
   void _onTitleChanged() {
