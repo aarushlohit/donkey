@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:donkey/features/auth/domain/models/user_profile.dart';
@@ -190,31 +191,61 @@ class AuthRepository extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final firebaseUser = _auth.currentUser;
+      final GoogleSignIn googleSignIn = GoogleSignIn();
+      final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+
+      if (googleUser == null) {
+        _isLoading = false;
+        notifyListeners();
+        return;
+      }
+
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final OAuthCredential credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      final UserCredential userCredential = await _auth.signInWithCredential(credential);
+      final firebaseUser = userCredential.user;
       final userId = firebaseUser?.uid ?? "google_user_${DateTime.now().millisecondsSinceEpoch}";
       final prefs = await SharedPreferences.getInstance();
 
-      final savedMascot = prefs.getString(AppConstants.keySelectedMascot) ?? "donkey";
-      final hasCompletedOnboarding = prefs.getBool(AppConstants.keyHasCompletedOnboarding) ?? true;
-
-      _currentUser = UserProfile(
-        id: userId,
-        displayName: firebaseUser?.displayName ?? "Google User",
-        email: firebaseUser?.email ?? "google.user@example.com",
-        avatarMascotId: savedMascot,
-        role: "companion",
-        isAnonymous: false,
-        hasCompletedOnboarding: hasCompletedOnboarding,
-      );
-
       try {
-        await _firestore
-            .collection("users")
-            .doc(userId)
-            .set(_currentUser!.toMap(), SetOptions(merge: true));
+        final doc = await _firestore.collection("users").doc(userId).get();
+        if (doc.exists && doc.data() != null) {
+          _currentUser = UserProfile.fromMap(doc.data()!);
+          await prefs.setString(AppConstants.keySelectedMascot, _currentUser!.avatarMascotId);
+          await prefs.setBool(AppConstants.keyHasCompletedOnboarding, _currentUser!.hasCompletedOnboarding);
+        } else {
+          final savedMascot = prefs.getString(AppConstants.keySelectedMascot) ?? "donkey";
+          _currentUser = UserProfile(
+            id: userId,
+            displayName: firebaseUser?.displayName ?? googleUser.displayName ?? "Google User",
+            email: firebaseUser?.email ?? googleUser.email,
+            avatarMascotId: savedMascot,
+            role: "companion",
+            isAnonymous: false,
+            hasCompletedOnboarding: false,
+          );
+          await _firestore.collection("users").doc(userId).set(_currentUser!.toMap(), SetOptions(merge: true));
+        }
       } catch (e) {
         debugPrint("Firestore Google sign in sync error: $e");
+        final savedMascot = prefs.getString(AppConstants.keySelectedMascot) ?? "donkey";
+        _currentUser = UserProfile(
+          id: userId,
+          displayName: firebaseUser?.displayName ?? googleUser.displayName ?? "Google User",
+          email: firebaseUser?.email ?? googleUser.email,
+          avatarMascotId: savedMascot,
+          role: "companion",
+          isAnonymous: false,
+          hasCompletedOnboarding: false,
+        );
       }
+    } catch (e) {
+      debugPrint("Google sign in error: $e");
+      rethrow;
     } finally {
       _isLoading = false;
       notifyListeners();
