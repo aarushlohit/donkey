@@ -129,11 +129,13 @@ class TaskRepository extends ChangeNotifier {
 
           if (index == -1) {
             _tasks.add(cloudTask);
+            NotificationService().scheduleTaskReminder(cloudTask);
             hasChanges = true;
           } else {
             // Conflict resolution: prefer the newest updatedAt
             if (cloudTask.updatedAt.isAfter(_tasks[index].updatedAt)) {
               _tasks[index] = cloudTask;
+              NotificationService().scheduleTaskReminder(cloudTask);
               hasChanges = true;
             }
           }
@@ -143,6 +145,7 @@ class TaskRepository extends ChangeNotifier {
         final cloudIds = snapshot.docs.map((d) => d.id).toSet();
         _tasks.removeWhere((t) {
           if (t.id.isNotEmpty && !cloudIds.contains(t.id) && _isOnline) {
+            NotificationService().cancelTaskReminder(t.id);
             hasChanges = true;
             return true;
           }
@@ -235,8 +238,8 @@ class TaskRepository extends ChangeNotifier {
     }
   }
 
-  Future<void> markTaskCompleted(String taskId) async => markCompleted(taskId);
-  Future<void> markTaskDone(String taskId) async => markCompleted(taskId);
+  Future<void> markTaskCompleted(String taskId, {PairingRepository? pairingRepo}) async => markCompleted(taskId, pairingRepo: pairingRepo);
+  Future<void> markTaskDone(String taskId, {PairingRepository? pairingRepo}) async => markCompleted(taskId, pairingRepo: pairingRepo);
 
   Future<void> markPending(String taskId) async {
     final index = _tasks.indexWhere((t) => t.id == taskId);
@@ -264,7 +267,7 @@ class TaskRepository extends ChangeNotifier {
     }
   }
 
-  Future<void> markCompleted(String taskId) async {
+  Future<void> markCompleted(String taskId, {PairingRepository? pairingRepo}) async {
     final index = _tasks.indexWhere((t) => t.id == taskId);
     if (index != -1) {
       final updated = _tasks[index].copyWith(
@@ -279,6 +282,12 @@ class TaskRepository extends ChangeNotifier {
       await NotificationService().cancelTaskReminder(taskId);
       await NativeAlarmService().stopAlarmSound();
       _logEvent("TASK_COMPLETED", taskId, {"title": updated.title});
+
+      if (pairingRepo != null) {
+        await pairingRepo.broadcastTaskCompletedActivity(
+          reminderTitle: updated.title,
+        );
+      }
 
       try {
         await _firestore

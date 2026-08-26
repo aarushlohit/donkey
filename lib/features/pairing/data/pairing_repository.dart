@@ -141,6 +141,14 @@ class PairingRepository extends ChangeNotifier {
           .doc(session.controllerUserId)
           .set(updatedSession.toMap());
 
+      // Save pairing on Controller document as well for bidirectional sync
+      await _firestore
+          .collection("users")
+          .doc(session.controllerUserId)
+          .collection("pairings")
+          .doc(_currentUserId)
+          .set(updatedSession.toMap());
+
       // Update session document
       await _firestore
           .collection("pairingSessions")
@@ -236,6 +244,97 @@ class PairingRepository extends ChangeNotifier {
       debugPrint("BROADCASTED SNOOZE ACTIVITY TO DONKEY CIRCLE: app=$currentApp");
     } catch (e) {
       debugPrint("Error broadcasting snooze activity: $e");
+    }
+  }
+
+  Future<void> broadcastTaskCompletedActivity({
+    required String reminderTitle,
+  }) async {
+    if (_currentUserId.isEmpty || _currentUserId == "demo_user") return;
+
+    final payload = {
+      "type": "TASK_COMPLETED",
+      "senderId": _currentUserId,
+      "senderName": _currentUserName,
+      "reminderTitle": reminderTitle,
+      "timestamp": FieldValue.serverTimestamp(),
+      "message": "$_currentUserName marked '$reminderTitle' complete! 🎉✨",
+    };
+
+    try {
+      await _firestore
+          .collection("users")
+          .doc(_currentUserId)
+          .collection("circleActivities")
+          .add(payload);
+
+      for (final pairing in _activePairings) {
+        final partnerId = pairing.controllerUserId == _currentUserId
+            ? pairing.companionUserId
+            : pairing.controllerUserId;
+        if (partnerId != null && partnerId.isNotEmpty && partnerId != _currentUserId) {
+          await _firestore
+              .collection("users")
+              .doc(partnerId)
+              .collection("circleActivities")
+              .add(payload);
+        }
+      }
+    } catch (e) {
+      debugPrint("Error broadcasting completion activity: $e");
+    }
+  }
+
+  Future<bool> sendRemoteReminderToPartner({
+    required String partnerUserId,
+    required Map<String, dynamic> taskMap,
+    required String reminderTitle,
+    required String customMessage,
+  }) async {
+    try {
+      final taskId = taskMap['id'] ?? "remote_${DateTime.now().millisecondsSinceEpoch}";
+      // 1. Write task to partner's reminders collection
+      await _firestore
+          .collection("users")
+          .doc(partnerUserId)
+          .collection("reminders")
+          .doc(taskId)
+          .set(taskMap);
+
+      // 2. Post an activity alert to partner's circle feed
+      final payload = {
+        "type": "REMOTE_REMINDER_SENT",
+        "senderId": _currentUserId,
+        "senderName": _currentUserName,
+        "reminderTitle": reminderTitle,
+        "customMessage": customMessage,
+        "timestamp": FieldValue.serverTimestamp(),
+        "message": "$_currentUserName sent you a new reminder: '$reminderTitle'! 💌🌸",
+      };
+
+      await _firestore
+          .collection("users")
+          .doc(partnerUserId)
+          .collection("circleActivities")
+          .add(payload);
+
+      await _firestore
+          .collection("users")
+          .doc(_currentUserId)
+          .collection("circleActivities")
+          .add({
+        "type": "REMOTE_REMINDER_SENT",
+        "senderId": _currentUserId,
+        "senderName": _currentUserName,
+        "reminderTitle": reminderTitle,
+        "timestamp": FieldValue.serverTimestamp(),
+        "message": "You sent a reminder '$reminderTitle' to your partner! 🚀",
+      });
+
+      return true;
+    } catch (e) {
+      debugPrint("Error sending remote reminder to partner: $e");
+      return false;
     }
   }
 }

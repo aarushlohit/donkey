@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/mascots/data/mascot_registry.dart';
 import 'package:donkey/features/mascots/presentation/screens/companion_selector_sheet.dart';
+import 'package:donkey/features/pairing/data/pairing_repository.dart';
+import 'package:donkey/features/auth/data/auth_repository.dart';
+import 'package:donkey/features/tasks/domain/models/task_model.dart';
 import 'package:donkey/shared/widgets/donkey_button.dart';
 
 class SendRemoteReminderScreen extends StatefulWidget {
   final String recipientName;
+  final String? recipientUserId;
 
   const SendRemoteReminderScreen({
     super.key,
     required this.recipientName,
+    this.recipientUserId,
   });
 
   @override
@@ -26,6 +32,7 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
   TimeOfDay _selectedTime = const TimeOfDay(hour: 18, minute: 0);
   String _repeatRule = "Every week";
   String _messageMode = "custom"; // "custom", "generated", "override_next"
+  bool _isSending = false;
 
   final List<Map<String, String>> _presets = [
     {"label": "NPTEL", "icon": "📚", "msg": "Hey! Don't forget your NPTEL assignment! 📚", "mascot": "mimi"},
@@ -50,49 +57,86 @@ class _SendRemoteReminderScreenState extends State<SendRemoteReminderScreen> {
     super.dispose();
   }
 
-  void _handleSend() {
-    if (_messageMode == "override_next") {
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r24)),
-          backgroundColor: AppColors.warmCream,
-          title: Text(
-            "Override Next Reminder? ⚡",
-            style: GoogleFonts.fredoka(fontWeight: FontWeight.w700, color: AppColors.warmBrown),
-          ),
-          content: Text(
-            "This message will replace the companion message for ${widget.recipientName}'s next scheduled reminder.",
-            style: GoogleFonts.quicksand(fontSize: 13, color: AppColors.warmBrownLight, height: 1.35),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text("Cancel", style: GoogleFonts.quicksand(fontWeight: FontWeight.w700, color: AppColors.warmBrownLight)),
-            ),
-            DonkeyButton(
-              text: "Confirm Override 💙",
-              isFullWidth: false,
-              height: 42,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              onPressed: () {
-                Navigator.pop(ctx);
-                _sendSuccess();
-              },
-            ),
-          ],
-        ),
-      );
-    } else {
-      _sendSuccess();
+  ScheduleType _parseScheduleType(String rule) {
+    switch (rule) {
+      case "Every day":
+      case "Weekdays":
+        return ScheduleType.daily;
+      case "Every week":
+        return ScheduleType.weekly;
+      case "Once":
+        return ScheduleType.once;
+      default:
+        return ScheduleType.custom;
     }
   }
 
-  void _sendSuccess() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Reminder sent to ${widget.recipientName}! 🚀💗")),
-    );
-    Navigator.of(context).pop();
+  Future<void> _handleSend() async {
+    if (_isSending) return;
+    setState(() => _isSending = true);
+
+    try {
+      final authRepo = context.read<AuthRepository>();
+      final pairingRepo = context.read<PairingRepository>();
+
+      String? targetUserId = widget.recipientUserId;
+      if (targetUserId == null || targetUserId.isEmpty) {
+        if (pairingRepo.activePairings.isNotEmpty) {
+          final p = pairingRepo.activePairings.first;
+          targetUserId = (p.companionUserId != null && p.companionUserId != authRepo.currentUser?.id)
+              ? p.companionUserId
+              : p.controllerUserId;
+        }
+      }
+
+      final task = TaskModel(
+        id: "remote_${DateTime.now().millisecondsSinceEpoch}",
+        title: _selectedPreset == "Custom" ? "Nudge from ${authRepo.currentUser?.displayName ?? 'Friend'}" : _selectedPreset,
+        cuteMessage: _msgController.text.trim(),
+        date: DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day),
+        scheduledTime: _selectedTime,
+        mascotId: _selectedMascotId,
+        repeatRule: _repeatRule,
+        scheduleType: _parseScheduleType(_repeatRule),
+        remoteCreated: true,
+        createdBy: authRepo.currentUser?.id ?? "controller",
+        circleSenderName: authRepo.currentUser?.displayName ?? "Circle Friend",
+        messageSource: "circle",
+        reminderMinutesBefore: 0,
+      );
+
+      if (targetUserId != null && targetUserId.isNotEmpty) {
+        await pairingRepo.sendRemoteReminderToPartner(
+          partnerUserId: targetUserId,
+          taskMap: task.toMap(),
+          reminderTitle: task.title,
+          customMessage: task.cuteMessage,
+        );
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Reminder sent to ${widget.recipientName}! 🚀💗"),
+            backgroundColor: const Color(0xFF2E7D32),
+          ),
+        );
+        Navigator.of(context).pop();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Failed to send reminder: $e"),
+            backgroundColor: const Color(0xFFC62828),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSending = false);
+      }
+    }
   }
 
   @override

@@ -87,8 +87,9 @@ class _AlarmScreenState extends State<AlarmScreen> {
 
   Future<void> _handleComplete() async {
     final repo = context.read<TaskRepository>();
+    final pairingRepo = context.read<PairingRepository>();
     await NativeAlarmService().stopAlarmSound();
-    await repo.markCompleted(widget.taskId);
+    await repo.markCompleted(widget.taskId, pairingRepo: pairingRepo);
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

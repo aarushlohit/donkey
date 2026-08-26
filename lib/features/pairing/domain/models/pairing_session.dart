@@ -28,6 +28,30 @@ class PairingSession {
   bool get isExpired => DateTime.now().isAfter(expiresAt);
   bool get isActive => status == "ACTIVE" && !isExpired;
 
+  PairingSession copyWith({
+    String? sessionId,
+    String? controllerUserId,
+    String? controllerName,
+    String? token,
+    DateTime? createdAt,
+    DateTime? expiresAt,
+    String? status,
+    String? companionUserId,
+    RemotePermissions? permissions,
+  }) {
+    return PairingSession(
+      sessionId: sessionId ?? this.sessionId,
+      controllerUserId: controllerUserId ?? this.controllerUserId,
+      controllerName: controllerName ?? this.controllerName,
+      token: token ?? this.token,
+      createdAt: createdAt ?? this.createdAt,
+      expiresAt: expiresAt ?? this.expiresAt,
+      status: status ?? this.status,
+      companionUserId: companionUserId ?? this.companionUserId,
+      permissions: permissions ?? this.permissions,
+    );
+  }
+
   Map<String, dynamic> toMap() {
     return {
       "sessionId": sessionId,
@@ -52,7 +76,9 @@ class PairingSession {
       expiresAt: map["expiresAt"] != null ? DateTime.parse(map["expiresAt"]) : DateTime.now().add(const Duration(minutes: 15)),
       status: map["status"] ?? "PENDING",
       companionUserId: map["companionUserId"],
-      permissions: RemotePermissions.fromMap(map["permissions"]),
+      permissions: map["permissions"] != null
+          ? RemotePermissions.fromMap(Map<String, dynamic>.from(map["permissions"]))
+          : const RemotePermissions(),
     );
   }
 }

@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
+import 'package:donkey/features/pairing/data/pairing_repository.dart';
+import 'package:donkey/features/pairing/domain/models/remote_permissions.dart';
 import 'package:donkey/features/pairing/presentation/screens/revoke_access_screen.dart';
 
 class CirclePermissionsScreen extends StatefulWidget {
   final String userName;
+  final String? controllerUserId;
   final VoidCallback? onRevoked;
 
   const CirclePermissionsScreen({
     super.key,
     required this.userName,
+    this.controllerUserId,
     this.onRevoked,
   });
 
@@ -23,6 +28,20 @@ class _CirclePermissionsScreenState extends State<CirclePermissionsScreen> {
   bool _canSendCustomMessages = true;
   bool _canSeeCompletionStatus = true;
   bool _canSeeReminderHistory = false;
+
+  void _syncPermissions() {
+    if (widget.controllerUserId == null || widget.controllerUserId!.isEmpty) return;
+    final repo = context.read<PairingRepository>();
+    final permissions = RemotePermissions(
+      canCreateRemoteTasks: _canScheduleReminders,
+      canSendReminders: _canSendReminders,
+      canScheduleReminders: _canScheduleReminders,
+      canSendCustomMessages: _canSendCustomMessages,
+      canSeeCompletionStatus: _canSeeCompletionStatus,
+      canSeeReminderHistory: _canSeeReminderHistory,
+    );
+    repo.updatePermissions(widget.controllerUserId!, permissions);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,41 +80,56 @@ class _CirclePermissionsScreenState extends State<CirclePermissionsScreen> {
             children: [
               const SizedBox(height: 8),
 
-              // Permissions List (Mockup Screen #14)
+              // Permissions List
               _PermissionTile(
                 title: "Send reminders",
                 subtitle: "Allow ${widget.userName} to send you reminders",
                 value: _canSendReminders,
-                onChanged: (v) => setState(() => _canSendReminders = v),
+                onChanged: (v) {
+                  setState(() => _canSendReminders = v);
+                  _syncPermissions();
+                },
               ),
               _PermissionTile(
                 title: "Schedule reminders",
                 subtitle: "Allow ${widget.userName} to schedule reminders",
                 value: _canScheduleReminders,
-                onChanged: (v) => setState(() => _canScheduleReminders = v),
+                onChanged: (v) {
+                  setState(() => _canScheduleReminders = v);
+                  _syncPermissions();
+                },
               ),
               _PermissionTile(
                 title: "Send custom messages",
                 subtitle: "Allow ${widget.userName} to send custom messages",
                 value: _canSendCustomMessages,
-                onChanged: (v) => setState(() => _canSendCustomMessages = v),
+                onChanged: (v) {
+                  setState(() => _canSendCustomMessages = v);
+                  _syncPermissions();
+                },
               ),
               _PermissionTile(
                 title: "See completion status",
                 subtitle: "Allow ${widget.userName} to see when you complete",
                 value: _canSeeCompletionStatus,
-                onChanged: (v) => setState(() => _canSeeCompletionStatus = v),
+                onChanged: (v) {
+                  setState(() => _canSeeCompletionStatus = v);
+                  _syncPermissions();
+                },
               ),
               _PermissionTile(
                 title: "See reminder history",
                 subtitle: "Allow ${widget.userName} to see your reminder history",
                 value: _canSeeReminderHistory,
-                onChanged: (v) => setState(() => _canSeeReminderHistory = v),
+                onChanged: (v) {
+                  setState(() => _canSeeReminderHistory = v);
+                  _syncPermissions();
+                },
               ),
 
               const SizedBox(height: 32),
 
-              // Remove from Circle Button (Outlined Red Pill - Mockup Screen #14)
+              // Remove from Circle Button
               OutlinedButton(
                 onPressed: () {
                   Navigator.of(context).push(
@@ -103,6 +137,9 @@ class _CirclePermissionsScreenState extends State<CirclePermissionsScreen> {
                       builder: (_) => RevokeAccessScreen(
                         userName: widget.userName,
                         onRevokeConfirmed: () {
+                          if (widget.controllerUserId != null && widget.controllerUserId!.isNotEmpty) {
+                            context.read<PairingRepository>().revokePairing(widget.controllerUserId!);
+                          }
                           Navigator.of(context).pop(); // pop revoke screen
                           widget.onRevoked?.call();
                           Navigator.of(context).pop(); // pop permissions screen

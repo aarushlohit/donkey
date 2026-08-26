@@ -155,6 +155,8 @@ class CircleScreen extends StatelessWidget {
                   separatorBuilder: (ctx, idx) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final p = liveConnections[index];
+                    final currentUid = context.read<AuthRepository>().currentUser?.id;
+                    final partnerUserId = p.companionUserId == currentUid ? p.controllerUserId : (p.companionUserId ?? p.controllerUserId);
                     final name = p.controllerName.isNotEmpty ? p.controllerName : "Friend";
                     final mascot = MascotRegistry.getById('mimi');
                     final isActive = p.isActive;
@@ -228,7 +230,10 @@ class CircleScreen extends StatelessWidget {
                                 onPressed: () {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(
-                                      builder: (_) => CirclePermissionsScreen(userName: name),
+                                      builder: (_) => CirclePermissionsScreen(
+                                        userName: name,
+                                        controllerUserId: partnerUserId,
+                                      ),
                                     ),
                                   );
                                 },
@@ -251,7 +256,10 @@ class CircleScreen extends StatelessWidget {
                                 onTap: () {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(
-                                      builder: (_) => SendRemoteReminderScreen(recipientName: name),
+                                      builder: (_) => SendRemoteReminderScreen(
+                                        recipientName: name,
+                                        recipientUserId: partnerUserId,
+                                      ),
                                     ),
                                   );
                                 },
