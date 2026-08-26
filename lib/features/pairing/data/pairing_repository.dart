@@ -191,4 +191,51 @@ class PairingRepository extends ChangeNotifier {
       debugPrint("Revoke pairing error: $e");
     }
   }
+
+  Future<void> broadcastSnoozeActivity({
+    required String reminderTitle,
+    required int minutes,
+    required String currentApp,
+    int snoozeCount = 1,
+  }) async {
+    if (_currentUserId.isEmpty || _currentUserId == "demo_user") return;
+
+    final payload = {
+      "type": "SNOOZE_ALERT",
+      "senderId": _currentUserId,
+      "senderName": _currentUserName,
+      "reminderTitle": reminderTitle,
+      "currentApp": currentApp,
+      "minutes": minutes,
+      "snoozeCount": snoozeCount,
+      "timestamp": FieldValue.serverTimestamp(),
+      "message": "$_currentUserName snoozed '$reminderTitle' ($minutes min) while using $currentApp! 👀🐴",
+    };
+
+    try {
+      // 1. Post to sender's circle activities
+      await _firestore
+          .collection("users")
+          .doc(_currentUserId)
+          .collection("circleActivities")
+          .add(payload);
+
+      // 2. Broadcast live event to all active paired partners in circle
+      for (final pairing in _activePairings) {
+        final partnerId = pairing.controllerUserId == _currentUserId
+            ? pairing.companionUserId
+            : pairing.controllerUserId;
+        if (partnerId != null && partnerId.isNotEmpty && partnerId != _currentUserId) {
+          await _firestore
+              .collection("users")
+              .doc(partnerId)
+              .collection("circleActivities")
+              .add(payload);
+        }
+      }
+      debugPrint("BROADCASTED SNOOZE ACTIVITY TO DONKEY CIRCLE: app=$currentApp");
+    } catch (e) {
+      debugPrint("Error broadcasting snooze activity: $e");
+    }
+  }
 }

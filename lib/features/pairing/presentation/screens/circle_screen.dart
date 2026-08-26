@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:donkey/features/auth/data/auth_repository.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/mascots/data/mascot_registry.dart';
 import 'package:donkey/features/pairing/data/pairing_repository.dart';
@@ -266,6 +268,114 @@ class CircleScreen extends StatelessWidget {
                           ),
                         ],
                       ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 24),
+                // ── Live Circle Activity Feed ──
+                Text(
+                  "LIVE CIRCLE ACTIVITY 📡",
+                  style: GoogleFonts.fredoka(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                    color: AppColors.warmBrown,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                StreamBuilder<QuerySnapshot>(
+                  stream: FirebaseFirestore.instance
+                      .collection("users")
+                      .doc(context.read<AuthRepository>().currentUser?.id ?? "demo_user")
+                      .collection("circleActivities")
+                      .orderBy("timestamp", descending: true)
+                      .limit(4)
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                      return Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(AppRadius.r16),
+                          border: Border.all(color: AppColors.borderSoft, width: 1.2),
+                        ),
+                        child: Row(
+                          children: [
+                            const Text("🌱", style: TextStyle(fontSize: 16)),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                "No live activity yet. When paired friends snooze or complete reminders, you'll see what they're doing here!",
+                                style: GoogleFonts.quicksand(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.warmBrownLight,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    final docs = snapshot.data!.docs;
+                    return ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: docs.length,
+                      separatorBuilder: (ctx, i) => const SizedBox(height: 8),
+                      itemBuilder: (context, idx) {
+                        final data = docs[idx].data() as Map<String, dynamic>;
+                        final type = data['type'] ?? 'ACTIVITY';
+                        final msg = data['message'] ?? 'Friend activity updated';
+                        final app = data['currentApp'] ?? 'Active on phone';
+
+                        return Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(AppRadius.r16),
+                            border: Border.all(
+                              color: type == 'SNOOZE_ALERT' ? const Color(0xFFFFE0B2) : AppColors.borderSoft,
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Text(
+                                type == 'SNOOZE_ALERT' ? "⏳" : "✨",
+                                style: const TextStyle(fontSize: 18),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      msg,
+                                      style: GoogleFonts.quicksand(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textDark,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      "App: $app",
+                                      style: GoogleFonts.quicksand(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFFE65100),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     );
                   },
                 ),

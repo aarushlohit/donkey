@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -6,6 +7,7 @@ import 'package:donkey/firebase_options.dart';
 import 'package:donkey/core/theme/app_theme.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/core/services/notification_service.dart';
+import 'package:donkey/core/services/native_alarm_service.dart';
 
 import 'package:donkey/features/auth/data/auth_repository.dart';
 import 'package:donkey/features/tasks/data/task_repository.dart';
@@ -109,6 +111,42 @@ enum UnauthenticatedStage { splash, signup, login }
 
 class _AppFlowRootState extends State<AppFlowRoot> {
   UnauthenticatedStage _unauthStage = UnauthenticatedStage.splash;
+  StreamSubscription<String>? _alarmSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _initAlarmListeners();
+  }
+
+  @override
+  void dispose() {
+    _alarmSubscription?.cancel();
+    super.dispose();
+  }
+
+  void _initAlarmListeners() {
+    _alarmSubscription = NativeAlarmService().onAlarmTriggered.listen((taskId) {
+      if (taskId.isNotEmpty) {
+        appNavigatorKey.currentState?.push(
+          MaterialPageRoute(
+            builder: (_) => AlarmScreen(taskId: taskId),
+          ),
+        );
+      }
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final initialTaskId = await NativeAlarmService().getInitialAlarmPayload();
+      if (initialTaskId != null && initialTaskId.isNotEmpty) {
+        appNavigatorKey.currentState?.push(
+          MaterialPageRoute(
+            builder: (_) => AlarmScreen(taskId: initialTaskId),
+          ),
+        );
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

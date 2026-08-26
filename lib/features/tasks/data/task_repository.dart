@@ -8,6 +8,8 @@ import 'package:donkey/features/tasks/domain/models/task_model.dart';
 import 'package:donkey/features/tasks/domain/models/task_event.dart';
 import 'package:donkey/core/constants/app_constants.dart';
 import 'package:donkey/core/services/notification_service.dart';
+import 'package:donkey/core/services/native_alarm_service.dart';
+import 'package:donkey/features/pairing/data/pairing_repository.dart';
 
 class TaskRepository extends ChangeNotifier {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -273,8 +275,9 @@ class TaskRepository extends ChangeNotifier {
       _saveToLocalStorage();
       notifyListeners();
 
-      // Cancel ongoing alarm
-      NotificationService().cancelTaskReminder(taskId);
+      // Cancel ongoing alarm and stop native sound
+      await NotificationService().cancelTaskReminder(taskId);
+      await NativeAlarmService().stopAlarmSound();
       _logEvent("TASK_COMPLETED", taskId, {"title": updated.title});
 
       try {
@@ -290,7 +293,7 @@ class TaskRepository extends ChangeNotifier {
     }
   }
 
-  Future<void> snoozeTask(String taskId, {int minutes = AppConstants.defaultSnoozeMinutes}) async {
+  Future<void> snoozeTask(String taskId, {int minutes = AppConstants.defaultSnoozeMinutes, PairingRepository? pairingRepo}) async {
     final index = _tasks.indexWhere((t) => t.id == taskId);
     if (index != -1) {
       final current = _tasks[index];
@@ -304,9 +307,27 @@ class TaskRepository extends ChangeNotifier {
       _saveToLocalStorage();
       notifyListeners();
 
-      // Schedule snoozed alert
+      // Stop ringing native sound immediately
+      await NativeAlarmService().stopAlarmSound();
+
+      // Schedule next snoozed alarm
       NotificationService().scheduleTaskReminder(updated);
       _logEvent("TASK_SNOOZED", taskId, {"snoozedUntil": snoozeTime.toIso8601String(), "minutes": minutes});
+
+      // Detect current foreground app and broadcast to Donkey Circle!
+      try {
+        final currentApp = await NativeAlarmService().getForegroundApp();
+        if (pairingRepo != null) {
+          await pairingRepo.broadcastSnoozeActivity(
+            reminderTitle: updated.title,
+            minutes: minutes,
+            currentApp: currentApp,
+            snoozeCount: updated.snoozeCount,
+          );
+        }
+      } catch (e) {
+        debugPrint("Error broadcasting snooze to circle: $e");
+      }
 
       try {
         await _firestore

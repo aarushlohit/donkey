@@ -17,6 +17,8 @@ class _AlarmSetupScreenState extends State<AlarmSetupScreen> with WidgetsBinding
     isNotificationGranted: false,
     isExactAlarmGranted: false,
     isFullScreenIntentAllowed: false,
+    isOverlayGranted: false,
+    isUsageAccessGranted: false,
   );
   bool _isLoading = true;
   bool _isTesting = false;
@@ -59,7 +61,7 @@ class _AlarmSetupScreenState extends State<AlarmSetupScreen> with WidgetsBinding
       setState(() => _isTesting = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text("⏰ Test alarm scheduled for 10 seconds! Close the app or lock the screen now to test delivery."),
+          content: Text("⏰ Test alarm scheduled for 10 seconds! Switch to YouTube or lock your phone now to watch it overlap."),
           duration: Duration(seconds: 5),
         ),
       );
@@ -123,7 +125,7 @@ class _AlarmSetupScreenState extends State<AlarmSetupScreen> with WidgetsBinding
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                "On-Time Reminders",
+                                "Always-On & Overlapping Alarms",
                                 style: GoogleFonts.fredoka(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
@@ -132,7 +134,7 @@ class _AlarmSetupScreenState extends State<AlarmSetupScreen> with WidgetsBinding
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                "Donkey needs exact alarm permissions so your companion can wake up and remind you on time.",
+                                "Enable permissions below so Donkey can pop up over any app (like YouTube) and send live updates to your Donkey Circle.",
                                 style: GoogleFonts.quicksand(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w500,
@@ -160,7 +162,7 @@ class _AlarmSetupScreenState extends State<AlarmSetupScreen> with WidgetsBinding
                   // 1. Notification Permission Card
                   _permissionCard(
                     title: "Push Notifications",
-                    subtitle: "Allows Donkey to post reminder alerts to your device.",
+                    subtitle: "Allows Donkey to post alarm alerts to your notification center.",
                     isGranted: _status.isNotificationGranted,
                     onRequest: () async {
                       await AlarmPermissionService().requestNotificationPermission();
@@ -187,16 +189,32 @@ class _AlarmSetupScreenState extends State<AlarmSetupScreen> with WidgetsBinding
                   ),
                   const SizedBox(height: 12),
 
-                  // 3. Full-Screen Intent Card
+                  // 3. Display Over Other Apps (Overlay) Card
                   _permissionCard(
-                    title: "Full-Screen Alarms",
-                    subtitle: "Allows Donkey to show full-screen companion alarms.",
-                    isGranted: _status.isFullScreenIntentAllowed,
+                    title: "Display Over Other Apps (Overlap)",
+                    subtitle: "Allows the full-screen alarm to pop up immediately over YouTube, Games, and other apps.",
+                    isGranted: _status.isOverlayGranted,
                     onRequest: () async {
-                      await AlarmPermissionService().openAppNotificationSettings();
+                      await AlarmPermissionService().requestOverlayPermission();
+                      _refreshPermissions();
                     },
                     onSettings: () async {
-                      await AlarmPermissionService().openAppNotificationSettings();
+                      await AlarmPermissionService().requestOverlayPermission();
+                    },
+                  ),
+                  const SizedBox(height: 12),
+
+                  // 4. Usage Access (Donkey Circle Live App Detection)
+                  _permissionCard(
+                    title: "Donkey Circle Live App Sync",
+                    subtitle: "Sends live foreground app data (e.g. YouTube, Instagram) to your companion when you snooze.",
+                    isGranted: _status.isUsageAccessGranted,
+                    onRequest: () async {
+                      await AlarmPermissionService().requestUsageStatsPermission();
+                      _refreshPermissions();
+                    },
+                    onSettings: () async {
+                      await AlarmPermissionService().requestUsageStatsPermission();
                     },
                   ),
                   const SizedBox(height: 28),
@@ -212,7 +230,7 @@ class _AlarmSetupScreenState extends State<AlarmSetupScreen> with WidgetsBinding
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    "Schedules a real production alarm for 10 seconds from now. Test while Donkey is backgrounded or device is locked.",
+                    "Schedules a real production alarm for 10 seconds from now. Test while using another app (YouTube) or when screen is locked.",
                     style: GoogleFonts.quicksand(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,
@@ -222,7 +240,7 @@ class _AlarmSetupScreenState extends State<AlarmSetupScreen> with WidgetsBinding
                   const SizedBox(height: 12),
 
                   AestheticButton(
-                    text: _isTesting ? "SCHEDULING..." : "⏰ TEST ALARM IN 10 SECONDS",
+                    text: _isTesting ? "SCHEDULING..." : "⏰ TEST ALARM IN 10 SECONDS (WATCH IT OVERLAP)",
                     isLoading: _isTesting,
                     onPressed: _triggerTestAlarm,
                     isFullWidth: true,
@@ -248,61 +266,105 @@ class _AlarmSetupScreenState extends State<AlarmSetupScreen> with WidgetsBinding
         color: Colors.white,
         borderRadius: BorderRadius.circular(AppRadius.r20),
         border: Border.all(
-          color: isGranted ? const Color(0xFFD4E8DC) : const Color(0xFFF7D8D6),
+          color: isGranted ? const Color(0xFFC7E2C7) : const Color(0xFFF7D6D0),
           width: 1.2,
         ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            isGranted ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
-            color: isGranted ? const Color(0xFF4CAF50) : const Color(0xFFE53935),
-            size: 28,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x084A3728),
+            blurRadius: 8,
+            offset: Offset(0, 3),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: isGranted ? const Color(0xFFE8F5E9) : const Color(0xFFFFEBEE),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  isGranted ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+                  color: isGranted ? const Color(0xFF2E7D32) : const Color(0xFFC62828),
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
                   title,
                   style: GoogleFonts.fredoka(
                     fontSize: 15,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     color: AppColors.warmBrown,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isGranted ? const Color(0xFFE8F5E9) : const Color(0xFFFFEBEE),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  isGranted ? "ACTIVE" : "ACTION NEEDED",
                   style: GoogleFonts.quicksand(
-                    fontSize: 12,
-                    color: AppColors.warmBrownLight,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: isGranted ? const Color(0xFF2E7D32) : const Color(0xFFC62828),
                   ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            style: GoogleFonts.quicksand(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: AppColors.warmBrownLight,
+            ),
+          ),
+          if (!isGranted) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.donkeyBlue,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                    ),
+                    onPressed: onRequest,
+                    child: Text(
+                      "Allow Access",
+                      style: GoogleFonts.quicksand(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  icon: const Icon(Icons.settings_outlined, color: AppColors.warmBrownLight, size: 20),
+                  onPressed: onSettings,
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: isGranted ? const Color(0xFFEAF4FF) : AppColors.donkeyBlue,
-              foregroundColor: isGranted ? const Color(0xFF4F8FD8) : Colors.white,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
-            onPressed: isGranted ? onSettings : onRequest,
-            child: Text(
-              isGranted ? "Granted" : "Enable",
-              style: GoogleFonts.quicksand(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
+          ],
         ],
       ),
     );

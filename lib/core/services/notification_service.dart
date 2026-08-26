@@ -6,6 +6,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:donkey/core/services/desktop_notification_service.dart';
+import 'package:donkey/core/services/native_alarm_service.dart';
 import 'package:donkey/features/tasks/domain/models/task_model.dart';
 import 'package:donkey/features/tasks/data/task_repository.dart';
 import 'package:donkey/features/mascots/data/mascot_registry.dart';
@@ -253,6 +254,13 @@ class NotificationService {
         );
         debugPrint("INEXACT ALARM SCHEDULED (FALLBACK): timestamp=$tzDateTime, notifId=$notifId");
       }
+      // Also schedule via native Android AlarmManager for direct app overlapping
+      await NativeAlarmService().scheduleExactAlarm(
+        taskId: task.id,
+        triggerAt: scheduledDateTime,
+        title: task.title,
+        message: task.resolvedMessage,
+      );
     } catch (e) {
       debugPrint("Schedule notification error: $e");
     }
@@ -331,6 +339,7 @@ class NotificationService {
     final notifId = taskId.hashCode.abs() % 100000;
     try {
       await _localNotifications.cancel(notifId);
+      await NativeAlarmService().cancelAlarm(taskId);
       debugPrint("ALARM CANCELLED: notifId=$notifId, taskId=$taskId");
     } catch (e) {
       debugPrint("Cancel notification error: $e");

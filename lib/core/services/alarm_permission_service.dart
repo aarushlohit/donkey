@@ -2,20 +2,28 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:donkey/core/services/native_alarm_service.dart';
 
 class AlarmPermissionStatus {
   final bool isNotificationGranted;
   final bool isExactAlarmGranted;
   final bool isFullScreenIntentAllowed;
+  final bool isOverlayGranted;
+  final bool isUsageAccessGranted;
 
   const AlarmPermissionStatus({
     required this.isNotificationGranted,
     required this.isExactAlarmGranted,
     required this.isFullScreenIntentAllowed,
+    required this.isOverlayGranted,
+    required this.isUsageAccessGranted,
   });
 
   bool get isFullyConfigured =>
-      isNotificationGranted && isExactAlarmGranted && isFullScreenIntentAllowed;
+      isNotificationGranted &&
+      isExactAlarmGranted &&
+      isFullScreenIntentAllowed &&
+      isOverlayGranted;
 }
 
 class AlarmPermissionService {
@@ -32,12 +40,16 @@ class AlarmPermissionService {
         isNotificationGranted: true,
         isExactAlarmGranted: true,
         isFullScreenIntentAllowed: true,
+        isOverlayGranted: true,
+        isUsageAccessGranted: true,
       );
     }
 
     bool notifGranted = false;
     bool exactAlarmGranted = true;
     bool fullScreenAllowed = true;
+    bool overlayGranted = true;
+    bool usageGranted = true;
 
     try {
       final androidPlugin = _notificationsPlugin
@@ -57,17 +69,25 @@ class AlarmPermissionService {
 
       // 3. Full Screen Intent status
       fullScreenAllowed = true;
+
+      // 4. Check Display Over Other Apps (Overlay)
+      overlayGranted = await NativeAlarmService().hasOverlayPermission();
+
+      // 5. Check Usage Access (Donkey Circle Live App Detection)
+      usageGranted = await NativeAlarmService().hasUsageStatsPermission();
     } catch (e) {
       debugPrint("Check permissions error: $e");
     }
 
     debugPrint(
-        "EXACT ALARM PERMISSION CHECK: notif=$notifGranted, exactAlarm=$exactAlarmGranted, fullScreen=$fullScreenAllowed");
+        "ALARM & OVERLAY PERMISSION CHECK: notif=$notifGranted, exactAlarm=$exactAlarmGranted, overlay=$overlayGranted, usage=$usageGranted");
 
     return AlarmPermissionStatus(
       isNotificationGranted: notifGranted,
       isExactAlarmGranted: exactAlarmGranted,
       isFullScreenIntentAllowed: fullScreenAllowed,
+      isOverlayGranted: overlayGranted,
+      isUsageAccessGranted: usageGranted,
     );
   }
 
@@ -101,6 +121,14 @@ class AlarmPermissionService {
       debugPrint("Request exact alarm error: $e");
       return false;
     }
+  }
+
+  Future<void> requestOverlayPermission() async {
+    await NativeAlarmService().requestOverlayPermission();
+  }
+
+  Future<void> requestUsageStatsPermission() async {
+    await NativeAlarmService().requestUsageStatsPermission();
   }
 
   Future<void> openAppNotificationSettings() async {
