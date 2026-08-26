@@ -13,54 +13,73 @@ class DonkeyBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Divider(height: 1, thickness: 1, color: Color(0xFFEDE0D4)),
-          SafeArea(
-            top: false,
-            child: SizedBox(
-              height: 58,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _NavTab(
-                    icon: Icons.home_rounded,
-                    label: "Home",
-                    isSelected: currentIndex == 0,
-                    onTap: () => onTap(0),
-                  ),
-                  _NavTab(
-                    icon: Icons.add_circle_outline_rounded,
-                    label: "Add",
-                    isSelected: false,
-                    onTap: () => onTap(1),
-                  ),
-                  _NavTab(
-                    icon: Icons.calendar_today_outlined,
-                    label: "Schedule",
-                    isSelected: currentIndex == 2,
-                    onTap: () => onTap(2),
-                  ),
-                  _NavTab(
-                    icon: Icons.people_outline_rounded,
-                    label: "Circle",
-                    isSelected: currentIndex == 3,
-                    onTap: () => onTap(3),
-                  ),
-                  _NavTab(
-                    icon: Icons.settings_outlined,
-                    label: "Settings",
-                    isSelected: currentIndex == 4,
-                    onTap: () => onTap(4),
-                  ),
-                ],
-              ),
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        height: 64,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(32),
+          border: Border.all(color: const Color(0xFFF0E6DF), width: 1.2),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1A4A3728),
+              blurRadius: 18,
+              spreadRadius: 1,
+              offset: Offset(0, 6),
             ),
+            BoxShadow(
+              color: Color(0x0A4A3728),
+              blurRadius: 4,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _NavTab(
+                icon: Icons.home_rounded,
+                selectedIcon: Icons.home_rounded,
+                label: "Home",
+                isSelected: currentIndex == 0,
+                onTap: () => onTap(0),
+              ),
+              _NavTab(
+                icon: Icons.add_rounded,
+                selectedIcon: Icons.add_rounded,
+                label: "Add",
+                isSelected: false,
+                isCenterAdd: true,
+                onTap: () => onTap(1),
+              ),
+              _NavTab(
+                icon: Icons.calendar_today_outlined,
+                selectedIcon: Icons.calendar_month_rounded,
+                label: "Schedule",
+                isSelected: currentIndex == 2,
+                onTap: () => onTap(2),
+              ),
+              _NavTab(
+                icon: Icons.people_outline_rounded,
+                selectedIcon: Icons.people_rounded,
+                label: "Circle",
+                isSelected: currentIndex == 3,
+                onTap: () => onTap(3),
+              ),
+              _NavTab(
+                icon: Icons.settings_outlined,
+                selectedIcon: Icons.settings_rounded,
+                label: "Settings",
+                isSelected: currentIndex == 4,
+                onTap: () => onTap(4),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -68,19 +87,61 @@ class DonkeyBottomNav extends StatelessWidget {
 
 class _NavTab extends StatelessWidget {
   final IconData icon;
+  final IconData selectedIcon;
   final String label;
   final bool isSelected;
+  final bool isCenterAdd;
   final VoidCallback onTap;
 
   const _NavTab({
     required this.icon,
+    required this.selectedIcon,
     required this.label,
     required this.isSelected,
+    this.isCenterAdd = false,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (isCenterAdd) {
+      return Expanded(
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF7CB5EC), Color(0xFF5A9BE4)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  shape: BoxShape.circle,
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x335A9BE4),
+                      blurRadius: 10,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.add_rounded,
+                  size: 24,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -88,23 +149,24 @@ class _NavTab extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
               decoration: BoxDecoration(
                 color: isSelected ? const Color(0xFFEAF4FF) : Colors.transparent,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(
-                icon,
-                size: 22,
-                color: isSelected ? const Color(0xFF6FA8E8) : const Color(0xFF8D6E63),
+                isSelected ? selectedIcon : icon,
+                size: 21,
+                color: isSelected ? const Color(0xFF4F8FD8) : const Color(0xFF8D6E63),
               ),
             ),
             const SizedBox(height: 2),
             Text(
               label,
               style: GoogleFonts.quicksand(
-                fontSize: 11,
+                fontSize: 10.5,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                 color: isSelected ? const Color(0xFF4F8FD8) : const Color(0xFF8D6E63),
               ),

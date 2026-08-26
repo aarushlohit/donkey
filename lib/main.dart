@@ -276,6 +276,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         }
 
         return Scaffold(
+          extendBody: true,
           body: screens[_currentIndex == 1 ? 0 : _currentIndex],
           bottomNavigationBar: DonkeyBottomNav(
             currentIndex: _currentIndex == 1 ? 0 : _currentIndex,
