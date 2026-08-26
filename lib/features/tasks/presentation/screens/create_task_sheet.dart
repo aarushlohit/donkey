@@ -131,6 +131,7 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
         generatedMessagePool: pool,
         usedMessageHistory: [],
         messageSource: hasCustomMsg ? "user" : "gemini",
+        reminderMinutesBefore: 0,
       );
 
       await taskRepo.addTask(newTask);

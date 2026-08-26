@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:donkey/core/services/desktop_notification_service.dart';
@@ -62,7 +63,16 @@ class NotificationService {
 
     try {
       tz.initializeTimeZones();
-    } catch (_) {}
+      try {
+        final String currentTimeZone = await FlutterTimezone.getLocalTimezone();
+        tz.setLocalLocation(tz.getLocation(currentTimeZone));
+        debugPrint("Local TimeZone initialized cleanly: $currentTimeZone");
+      } catch (tzError) {
+        debugPrint("FlutterTimezone init error: $tzError, fallback to system local offset");
+      }
+    } catch (e) {
+      debugPrint("Timezone initialization error: $e");
+    }
 
     const androidSettings = AndroidInitializationSettings("@mipmap/ic_launcher");
     const linuxSettings = LinuxInitializationSettings(defaultActionName: "Open DONKEY");
@@ -123,6 +133,10 @@ class NotificationService {
   }
 
   DateTime calculateNextOccurrence(TaskModel task, DateTime fromDate) {
+    if (task.status == TaskStatus.snoozed && task.snoozedUntil != null) {
+      return task.snoozedUntil!;
+    }
+
     DateTime scheduledDateTime = DateTime(
       task.date.year,
       task.date.month,
@@ -130,10 +144,6 @@ class NotificationService {
       task.scheduledTime.hour,
       task.scheduledTime.minute,
     ).subtract(Duration(minutes: task.reminderMinutesBefore));
-
-    if (task.status == TaskStatus.snoozed && task.snoozedUntil != null) {
-      return task.snoozedUntil!;
-    }
 
     if (scheduledDateTime.isBefore(fromDate)) {
       if (task.scheduleType == ScheduleType.daily) {
@@ -173,6 +183,12 @@ class NotificationService {
     final now = DateTime.now();
     final scheduledDateTime = calculateNextOccurrence(task, now);
 
+    // If single task time is strictly in the past, do not schedule past alarm
+    if (task.scheduleType == ScheduleType.once && scheduledDateTime.isBefore(now)) {
+      debugPrint("SKIPPING PAST ONCE ALARM: id=${task.id}, scheduledAt=$scheduledDateTime");
+      return;
+    }
+
     debugPrint("REMINDER CREATED / SCHEDULED: id=${task.id}, title=${task.title}, scheduledAt=$scheduledDateTime");
 
     try {
@@ -207,20 +223,36 @@ class NotificationService {
       );
 
       final notifId = task.id.hashCode.abs() % 100000;
+      final tzDateTime = tz.TZDateTime.from(scheduledDateTime, tz.local);
 
-      await _localNotifications.zonedSchedule(
-        notifId,
-        title,
-        body,
-        tz.TZDateTime.from(scheduledDateTime, tz.local),
-        notifDetails,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-        payload: task.id,
-      );
-
-      debugPrint("ALARM SCHEDULED: timestamp=$scheduledDateTime, notifId=$notifId");
+      try {
+        await _localNotifications.zonedSchedule(
+          notifId,
+          title,
+          body,
+          tzDateTime,
+          notifDetails,
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          payload: task.id,
+        );
+        debugPrint("EXACT ALARM SCHEDULED: timestamp=$tzDateTime, notifId=$notifId");
+      } catch (exactErr) {
+        debugPrint("Exact alarm scheduling fallback: $exactErr");
+        await _localNotifications.zonedSchedule(
+          notifId,
+          title,
+          body,
+          tzDateTime,
+          notifDetails,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          payload: task.id,
+        );
+        debugPrint("INEXACT ALARM SCHEDULED (FALLBACK): timestamp=$tzDateTime, notifId=$notifId");
+      }
     } catch (e) {
       debugPrint("Schedule notification error: $e");
     }
@@ -238,6 +270,7 @@ class NotificationService {
       time: "${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}",
       scheduleType: ScheduleType.once,
       repeatRule: "Once",
+      reminderMinutesBefore: 0,
     );
 
     await scheduleTaskReminder(testTask);

@@ -78,7 +78,7 @@ class TaskModel {
   })  : createdBy = createdBy ?? ownerId,
         time = time ?? (scheduledTime is TimeOfDay ? "${scheduledTime.hour.toString().padLeft(2, '0')}:${scheduledTime.minute.toString().padLeft(2, '0')}" : "09:00"),
         date = _resolveDate(date, scheduledTime),
-        reminderMinutesBefore = reminderMinutesBefore ?? reminderMinutes ?? 10,
+        reminderMinutesBefore = reminderMinutesBefore ?? reminderMinutes ?? 0,
         createdAt = createdAt ?? DateTime.now(),
         updatedAt = updatedAt ?? DateTime.now();
 
@@ -307,7 +307,7 @@ class TaskModel {
       lastTriggeredAt: map['lastTriggeredAt'] != null ? DateTime.tryParse(map['lastTriggeredAt']) : null,
       priority: map['priority'] ?? 1,
       colorTheme: map['colorTheme'],
-      reminderMinutesBefore: map['reminderMinutesBefore'] ?? map['reminderMinutes'] ?? 10,
+      reminderMinutesBefore: map['reminderMinutesBefore'] ?? map['reminderMinutes'] ?? 0,
       completionTracking: map['completionTracking'] ?? true,
       remoteCreated: map['remoteCreated'] ?? false,
       createdBy: map['createdBy'],
