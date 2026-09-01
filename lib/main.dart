@@ -26,6 +26,12 @@ import 'package:donkey/features/settings/presentation/screens/settings_screen.da
 import 'package:donkey/features/alarms/presentation/screens/alarm_screen.dart';
 import 'package:donkey/shared/widgets/donkey_bottom_nav.dart';
 
+import 'package:donkey/features/notifications/data/notification_repository.dart';
+import 'package:donkey/features/safety/services/advanced_sos_service.dart';
+import 'package:donkey/features/safety/services/device_status_service.dart';
+import 'package:donkey/features/safety/services/safety_location_service.dart';
+import 'package:donkey/features/safety/services/voice_care_service.dart';
+
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
@@ -70,6 +76,14 @@ class DonkeyApp extends StatelessWidget {
             return repo;
           },
         ),
+        ChangeNotifierProxyProvider<AuthRepository, NotificationRepository>(
+          create: (_) => NotificationRepository(),
+          update: (_, auth, notifRepo) {
+            final repo = notifRepo ?? NotificationRepository();
+            repo.updateUserId(auth.currentUser?.id ?? "demo_user");
+            return repo;
+          },
+        ),
         ChangeNotifierProxyProvider<AuthRepository, PairingRepository>(
           create: (_) => PairingRepository(),
           update: (_, auth, pairingRepo) {
@@ -81,6 +95,10 @@ class DonkeyApp extends StatelessWidget {
             return repo;
           },
         ),
+        ChangeNotifierProvider(create: (_) => AdvancedSosService()),
+        ChangeNotifierProvider(create: (_) => DeviceStatusService()),
+        ChangeNotifierProvider(create: (_) => SafetyLocationService()),
+        ChangeNotifierProvider(create: (_) => VoiceCareService()),
         ProxyProvider<PairingRepository, ControllerService>(
           update: (_, pairingRepo, _) => ControllerService(
             pairingRepo: pairingRepo,

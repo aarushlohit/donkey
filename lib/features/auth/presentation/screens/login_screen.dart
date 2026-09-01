@@ -177,18 +177,27 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _handleGoogleSignIn() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
     try {
       final authRepo = context.read<AuthRepository>();
       await authRepo.signInWithGoogle();
-      if (mounted) {
+      if (mounted && authRepo.isAuthenticated) {
         widget.onLoginSuccess();
+      }
+    } on FirebaseAuthException catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.message ?? "Google Sign-In failed. Please try again.";
+        });
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Google Sign-In error: $e")),
-        );
+        setState(() {
+          _errorMessage = "Google Sign-In could not complete: ${e.toString()}";
+        });
       }
     } finally {
       if (mounted) {

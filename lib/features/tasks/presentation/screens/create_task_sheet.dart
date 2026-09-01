@@ -51,6 +51,7 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
   @override
   void initState() {
     super.initState();
+    // Default strictly to current device date and time (Section 31 requirement)
     final now = DateTime.now();
     _selectedDate = DateTime(now.year, now.month, now.day);
     _selectedTime = TimeOfDay(hour: now.hour, minute: now.minute);
@@ -177,7 +178,7 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
               ),
               const SizedBox(height: 12),
 
-              // Title row with close button (Mockup Screen #4)
+              // Title row with close button
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -230,7 +231,7 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
                     fontWeight: FontWeight.w500,
                     fontSize: 14,
                   ),
-                  fillColor: AppColors.cardSurface,
+                  fillColor: Colors.white,
                   filled: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   border: OutlineInputBorder(
@@ -298,7 +299,7 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
                         final picked = await showDatePicker(
                           context: context,
                           initialDate: _selectedDate,
-                          firstDate: DateTime.now(),
+                          firstDate: DateTime.now().subtract(const Duration(days: 30)),
                           lastDate: DateTime.now().add(const Duration(days: 365)),
                         );
                         if (picked != null) setState(() => _selectedDate = picked);
@@ -306,7 +307,7 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
-                          color: AppColors.cardSurface,
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(AppRadius.r16),
                           border: Border.all(color: AppColors.borderSoft, width: 1.2),
                         ),
@@ -342,7 +343,7 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
-                          color: AppColors.cardSurface,
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(AppRadius.r16),
                           border: Border.all(color: AppColors.borderSoft, width: 1.2),
                         ),
@@ -380,7 +381,7 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.cardSurface,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(AppRadius.r16),
                   border: Border.all(color: AppColors.borderSoft, width: 1.2),
                 ),
@@ -456,7 +457,7 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
-                    color: AppColors.cardSurface,
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(AppRadius.r16),
                     border: Border.all(color: AppColors.borderSoft, width: 1.2),
                   ),
@@ -485,7 +486,7 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
               ),
               const SizedBox(height: 16),
 
-              // Message (optional) - PRIVACY REVEAL FIX (Light surface & hidden generated teaser)
+              // Message (optional) - High contrast, multiline, clear placeholder (Section 37 requirement)
               Text(
                 "Message (optional)",
                 style: GoogleFonts.quicksand(
@@ -505,7 +506,6 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Hidden message teaser
                     Row(
                       children: [
                         const Text("✨", style: TextStyle(fontSize: 14)),
@@ -515,7 +515,7 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
                             "Your companion has something special to say 💙",
                             style: GoogleFonts.quicksand(
                               fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                               color: AppColors.donkeyBlueDark,
                             ),
                           ),
@@ -525,6 +525,8 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
                     const SizedBox(height: 8),
                     TextField(
                       controller: _customMsgController,
+                      maxLines: 3,
+                      maxLength: 120,
                       style: GoogleFonts.quicksand(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -534,7 +536,7 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
                       decoration: InputDecoration(
                         isDense: true,
                         filled: false,
-                        fillColor: Colors.transparent,
+                        counterText: "",
                         hintText: "Type your own custom message if you want to override...",
                         hintStyle: GoogleFonts.quicksand(
                           fontSize: 12,
@@ -544,8 +546,6 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
-                        errorBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
                         contentPadding: EdgeInsets.zero,
                       ),
                     ),

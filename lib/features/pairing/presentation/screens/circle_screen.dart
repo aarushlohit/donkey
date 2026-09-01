@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:donkey/features/auth/data/auth_repository.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
-import 'package:donkey/features/mascots/data/mascot_registry.dart';
 import 'package:donkey/features/pairing/data/pairing_repository.dart';
 import 'package:donkey/features/pairing/presentation/screens/pairing_screen.dart';
-import 'package:donkey/features/pairing/presentation/screens/circle_permissions_screen.dart';
-import 'package:donkey/features/controller/presentation/screens/send_remote_reminder_screen.dart';
+import 'package:donkey/features/pairing/presentation/screens/circle_member_dashboard_screen.dart';
+import 'package:donkey/features/safety/presentation/screens/safety_hub_screen.dart';
 import 'package:donkey/shared/widgets/donkey_button.dart';
 
 class CircleScreen extends StatelessWidget {
@@ -18,8 +15,7 @@ class CircleScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final pairingRepo = context.watch<PairingRepository>();
     final liveConnections = pairingRepo.activePairings;
-
-    // Use live connections or empty state if none
+    final circleActivities = pairingRepo.circleActivities;
     final hasConnections = liveConnections.isNotEmpty;
 
     return Scaffold(
@@ -54,21 +50,80 @@ class CircleScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // ── Top Safety & Care Hub Banner ──
+              GestureDetector(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SafetyHubScreen()),
+                  );
+                },
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFE8F5E9), Color(0xFFF1F8E9)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(AppRadius.r20),
+                    border: Border.all(color: const Color(0xFFC8E6C9), width: 1.2),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x082E7D32),
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      const Text("🛡️", style: TextStyle(fontSize: 24)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Safety, Care & Live Location",
+                              style: GoogleFonts.fredoka(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF1B5E20),
+                              ),
+                            ),
+                            Text(
+                              "GPS Radar, Voice Notes, Photo Check-in & SOS",
+                              style: GoogleFonts.quicksand(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF2E7D32),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded, color: Color(0xFF2E7D32)),
+                    ],
+                  ),
+                ),
+              ),
+
               if (!hasConnections) ...[
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
                 // ── Empty State ──
                 Center(
                   child: SizedBox(
-                    width: 140,
-                    height: 140,
+                    width: 130,
+                    height: 130,
                     child: Image.asset(
-                      'assets/characters/donkey/donkey_happy.png',
+                      'assets/mascots/Avatars/donkey.png',
                       fit: BoxFit.contain,
-                      errorBuilder: (ctx, err, st) => Image.asset('assets/mascots/dashboard.png'),
+                      errorBuilder: (ctx, err, st) => Image.asset('assets/characters/donkey/donkey_happy.png'),
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 Text(
                   "Your Donkey Circle\nis waiting for you 💙",
                   style: GoogleFonts.fredoka(
@@ -79,17 +134,17 @@ class CircleScreen extends StatelessWidget {
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 Text(
-                  "Add people you trust to:",
+                  "Add people you trust to stay connected.",
                   style: GoogleFonts.quicksand(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textDark,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.warmBrownLight,
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -109,59 +164,58 @@ class CircleScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 DonkeyButton(
                   text: "+ Connect Someone 🌸",
-                  height: 52,
+                  height: 50,
                   onPressed: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const PairingScreen()),
                     );
                   },
                 ),
-              ] else ...[
-                // ── Active Circle List ──
-                Center(
-                  child: Column(
-                    children: [
-                      Text(
-                        "People you trust 💙",
-                        style: GoogleFonts.fredoka(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.warmBrown,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        "Friends in your circle can send gentle reminders\nand cheer messages directly to your screen.",
-                        style: GoogleFonts.quicksand(
-                          fontSize: 12,
-                          color: AppColors.warmBrownLight,
-                          fontWeight: FontWeight.w500,
-                          height: 1.35,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
+                const SizedBox(height: 10),
+                OutlinedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const PairingScreen()),
+                    );
+                  },
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColors.donkeyBlue),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  child: Text(
+                    "Invite Someone 📲",
+                    style: GoogleFonts.fredoka(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.donkeyBlueDark),
                   ),
                 ),
-                const SizedBox(height: 20),
+              ] else ...[
+                // ── Active Circle List ──
+                Text(
+                  "TRUSTED MEMBERS (${liveConnections.length})",
+                  style: GoogleFonts.fredoka(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                    color: AppColors.warmBrown,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ...liveConnections.map((conn) {
+                  final memberName = conn.controllerName.isNotEmpty ? conn.controllerName : "Circle Member";
 
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: liveConnections.length,
-                  separatorBuilder: (ctx, idx) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final p = liveConnections[index];
-                    final currentUid = context.read<AuthRepository>().currentUser?.id;
-                    final partnerUserId = p.companionUserId == currentUid ? p.controllerUserId : (p.companionUserId ?? p.controllerUserId);
-                    final name = p.controllerName.isNotEmpty ? p.controllerName : "Friend";
-                    final mascot = MascotRegistry.getById('mimi');
-                    final isActive = p.isActive;
-
-                    return Container(
+                  return GestureDetector(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => CircleMemberDashboardScreen(member: conn),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: Colors.white,
@@ -178,9 +232,12 @@ class CircleScreen extends StatelessWidget {
                       child: Row(
                         children: [
                           CircleAvatar(
-                            radius: 20,
-                            backgroundColor: mascot.lightColor,
-                            child: Image.asset(mascot.assetForState('idle'), fit: BoxFit.contain),
+                            radius: 22,
+                            backgroundColor: AppColors.donkeyBlueLight,
+                            child: Text(
+                              memberName.isNotEmpty ? memberName[0].toUpperCase() : "M",
+                              style: GoogleFonts.fredoka(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.donkeyBlueDark),
+                            ),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -188,217 +245,86 @@ class CircleScreen extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  "$name 💗",
+                                  memberName,
                                   style: GoogleFonts.fredoka(
-                                    fontSize: 16,
+                                    fontSize: 15,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.textDark,
+                                    color: AppColors.warmBrown,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  "Can send reminders",
+                                  "🟢 Connected in Donkey Circle",
                                   style: GoogleFonts.quicksand(
-                                    fontSize: 12,
-                                    color: AppColors.warmBrownLight,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: isActive ? const Color(0xFFE8F5E9) : const Color(0xFFFFF3E0),
-                                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                                  ),
-                                  child: Text(
-                                    isActive ? "ACTIVE" : "PENDING",
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                      color: isActive ? const Color(0xFF2E7D32) : const Color(0xFFE65100),
-                                      letterSpacing: 0.5,
-                                    ),
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF2E7D32),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          Column(
-                            children: [
-                              OutlinedButton(
-                                onPressed: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => CirclePermissionsScreen(
-                                        userName: name,
-                                        controllerUserId: partnerUserId,
-                                      ),
-                                    ),
-                                  );
-                                },
-                                style: OutlinedButton.styleFrom(
-                                  side: const BorderSide(color: Color(0xFFE0D5C9), width: 1.2),
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
-                                ),
-                                child: Text(
-                                  "Manage",
-                                  style: GoogleFonts.quicksand(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.warmBrown,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              GestureDetector(
-                                onTap: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => SendRemoteReminderScreen(
-                                        recipientName: name,
-                                        recipientUserId: partnerUserId,
-                                      ),
-                                    ),
-                                  );
-                                },
-                                child: Text(
-                                  "Send Reminder >",
-                                  style: GoogleFonts.quicksand(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.donkeyBlueDark,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                          const Icon(Icons.chevron_right_rounded, color: AppColors.warmBrownSubtle),
                         ],
                       ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 24),
-                // ── Live Circle Activity Feed ──
+                    ),
+                  );
+                }),
+
+                const SizedBox(height: 16),
+
+                // ── Real-Time Circle Activity Stream ──
                 Text(
-                  "LIVE CIRCLE ACTIVITY 📡",
+                  "CIRCLE ACTIVITY STREAM",
                   style: GoogleFonts.fredoka(
-                    fontSize: 14,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
+                    letterSpacing: 1.1,
                     color: AppColors.warmBrown,
                   ),
                 ),
                 const SizedBox(height: 8),
-                StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection("users")
-                      .doc(context.read<AuthRepository>().currentUser?.id ?? "demo_user")
-                      .collection("circleActivities")
-                      .orderBy("timestamp", descending: true)
-                      .limit(4)
-                      .snapshots(),
-                  builder: (context, snapshot) {
-                    if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                      return Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(AppRadius.r16),
-                          border: Border.all(color: AppColors.borderSoft, width: 1.2),
-                        ),
-                        child: Row(
-                          children: [
-                            const Text("🌱", style: TextStyle(fontSize: 16)),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                "No live activity yet. When paired friends snooze or complete reminders, you'll see what they're doing here!",
-                                style: GoogleFonts.quicksand(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.warmBrownLight,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
 
-                    final docs = snapshot.data!.docs;
-                    return ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: docs.length,
-                      separatorBuilder: (ctx, i) => const SizedBox(height: 8),
-                      itemBuilder: (context, idx) {
-                        final data = docs[idx].data() as Map<String, dynamic>;
-                        final type = data['type'] ?? 'ACTIVITY';
-                        final msg = data['message'] ?? 'Friend activity updated';
-                        final app = data['currentApp'] ?? 'Active on phone';
-
-                        return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(AppRadius.r16),
-                            border: Border.all(
-                              color: type == 'SNOOZE_ALERT' ? const Color(0xFFFFE0B2) : AppColors.borderSoft,
-                              width: 1.2,
+                if (circleActivities.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(AppRadius.r16),
+                      border: Border.all(color: AppColors.borderSoft),
+                    ),
+                    child: Text(
+                      "No activities yet. When your Circle completes reminders, checks in, or sends voice notes, they will appear here 🌸",
+                      style: GoogleFonts.quicksand(fontSize: 12, color: AppColors.warmBrownLight, fontWeight: FontWeight.w600),
+                    ),
+                  )
+                else
+                  ...circleActivities.take(10).map((act) {
+                    final msg = act['message'] as String? ?? "Activity updated";
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(AppRadius.r16),
+                        border: Border.all(color: AppColors.borderSoft),
+                      ),
+                      child: Row(
+                        children: [
+                          const Text("✨", style: TextStyle(fontSize: 16)),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              msg,
+                              style: GoogleFonts.quicksand(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textDark),
                             ),
                           ),
-                          child: Row(
-                            children: [
-                              Text(
-                                type == 'SNOOZE_ALERT' ? "⏳" : "✨",
-                                style: const TextStyle(fontSize: 18),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      msg,
-                                      style: GoogleFonts.quicksand(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.textDark,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      "App: $app",
-                                      style: GoogleFonts.quicksand(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: const Color(0xFFE65100),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                        ],
+                      ),
                     );
-                  },
-                ),
-                const SizedBox(height: 24),
-                DonkeyButton(
-                  text: "+ Connect Someone",
-                  height: 52,
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const PairingScreen()),
-                    );
-                  },
-                ),
+                  }),
               ],
-              const SizedBox(height: 20),
+              const SizedBox(height: 80),
             ],
           ),
         ),
@@ -417,7 +343,7 @@ class CircleScreen extends StatelessWidget {
             style: GoogleFonts.quicksand(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppColors.warmBrown,
+              color: AppColors.textDark,
             ),
           ),
         ),

@@ -5,25 +5,12 @@ import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/tasks/data/task_repository.dart';
 import 'package:donkey/features/tasks/domain/models/task_model.dart';
 import 'package:donkey/features/auth/data/auth_repository.dart';
+import 'package:donkey/features/notifications/data/notification_repository.dart';
 import 'package:donkey/features/tasks/presentation/screens/reminder_arrived_screen.dart';
 import 'package:donkey/shared/widgets/donkey_drawer.dart';
+import 'package:donkey/shared/widgets/donkey_button.dart';
 import 'package:donkey/features/notifications/presentation/screens/notification_center_sheet.dart';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// CompanionHomeScreen
-//
-// Layout architecture:
-//   SafeArea → Column (non-scrollable)
-//     ├── _HomeHeader            (fixed height)
-//     ├── _GreetingSection       (fixed height)
-//     └── Expanded               (fills all remaining screen height)
-//          └── Stack
-//               ├── hero image   (Positioned.fill, BoxFit.contain top-center)
-//               ├── bottom fade  (gradient to cream)
-//               └── reminder card (Positioned bottom)
-//
-// This guarantees zero dead space on all screen sizes.
-// ─────────────────────────────────────────────────────────────────────────────
 class CompanionHomeScreen extends StatelessWidget {
   final VoidCallback? onOpenCreateTask;
   final VoidCallback? onOpenSchedule;
@@ -48,43 +35,15 @@ class CompanionHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final authRepo = context.watch<AuthRepository>();
     final rawName = authRepo.currentUser?.displayName;
-    final userName = (rawName != null && rawName.isNotEmpty) ? rawName : 'Lohit';
+    final userName = (rawName != null && rawName.isNotEmpty) ? rawName : 'Donkey Friend';
 
     final taskRepo = context.watch<TaskRepository>();
     final liveTasks = taskRepo.tasks;
 
+    final notifRepo = context.watch<NotificationRepository>();
+    final hasUnread = notifRepo.unreadCount > 0;
+
     final hour = DateTime.now().hour;
-
-    final displayTasks = liveTasks.isNotEmpty
-        ? liveTasks
-        : [
-            TaskModel(
-              id: 'mock_1',
-              title: 'Lunch Time 🍱',
-              category: 'Food',
-              time: 'Today, 1:00 PM',
-              mascotId: 'mochi',
-              cuteMessage: "Don't skip your lunch! 🍲",
-            ),
-            TaskModel(
-              id: 'mock_2',
-              title: 'NPTEL Assignment 📚',
-              category: 'Study',
-              time: 'Sun, 6:00 PM',
-              mascotId: 'mimi',
-              cuteMessage: "Let's complete your assignment together! 📖",
-            ),
-            TaskModel(
-              id: 'mock_3',
-              title: 'Night Tablet 💊',
-              category: 'Health',
-              time: 'Today, 9:30 PM',
-              mascotId: 'bunny',
-              cuteMessage: "Stay healthy and take your vitamins! 💊",
-            ),
-          ];
-
-    final hasUnread = liveTasks.any((t) => !t.isCompleted);
 
     return Scaffold(
       backgroundColor: const Color(0xFFFAF6F0),
@@ -123,12 +82,11 @@ class CompanionHomeScreen extends StatelessWidget {
             // ── HERO + REMINDER (fills remaining screen height) ───────────
             Expanded(
               child: Padding(
-                // Bottom padding creates breathing room between card and navbar
                 padding: const EdgeInsets.fromLTRB(0, 0, 0, 20),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    // ── Hero illustration: full zone, no crop ─────────────
+                    // ── Hero illustration ──
                     Positioned.fill(
                       child: Image.asset(
                         'assets/mascots/dashboard.png',
@@ -138,7 +96,7 @@ class CompanionHomeScreen extends StatelessWidget {
                       ),
                     ),
 
-                    // ── Soft bottom-fade so card blends into cream bg ─────
+                    // ── Soft bottom-fade ──
                     Positioned(
                       bottom: 0,
                       left: 0,
@@ -158,13 +116,12 @@ class CompanionHomeScreen extends StatelessWidget {
                       ),
                     ),
 
-                    // ── Upcoming Reminders card ───────────────────────────
+                    // ── Upcoming Reminders card / Clean Empty State ──
                     Positioned(
                       bottom: 0,
                       left: 16,
                       right: 16,
                       child: _UpcomingRemindersCard(
-                        tasks: displayTasks,
                         liveTasks: liveTasks,
                         userName: userName,
                         taskRepo: taskRepo,
@@ -183,9 +140,6 @@ class CompanionHomeScreen extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Header
-// ─────────────────────────────────────────────────────────────────────────────
 class _HomeHeader extends StatelessWidget {
   final bool hasUnread;
   final VoidCallback onOpenNotifications;
@@ -244,9 +198,6 @@ class _HomeHeader extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Greeting
-// ─────────────────────────────────────────────────────────────────────────────
 class _GreetingSection extends StatelessWidget {
   final String greeting;
   final String userName;
@@ -286,11 +237,7 @@ class _GreetingSection extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Upcoming Reminders Card
-// ─────────────────────────────────────────────────────────────────────────────
 class _UpcomingRemindersCard extends StatelessWidget {
-  final List<TaskModel> tasks;
   final List<TaskModel> liveTasks;
   final String userName;
   final TaskRepository taskRepo;
@@ -298,7 +245,6 @@ class _UpcomingRemindersCard extends StatelessWidget {
   final VoidCallback? onAdd;
 
   const _UpcomingRemindersCard({
-    required this.tasks,
     required this.liveTasks,
     required this.userName,
     required this.taskRepo,
@@ -308,10 +254,11 @@ class _UpcomingRemindersCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pendingTasks = liveTasks.where((t) => !t.isCompleted).toList();
+
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        // Card surface
         Container(
           decoration: BoxDecoration(
             color: Colors.white,
@@ -343,106 +290,134 @@ class _UpcomingRemindersCard extends StatelessWidget {
                         color: const Color(0xFF3E2723),
                       ),
                     ),
-                    GestureDetector(
-                      onTap: onSeeAll,
-                      child: Text(
-                        "See all",
-                        style: GoogleFonts.quicksand(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF4F8FD8),
+                    if (pendingTasks.isNotEmpty)
+                      GestureDetector(
+                        onTap: onSeeAll,
+                        child: Text(
+                          "See all",
+                          style: GoogleFonts.quicksand(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF4F8FD8),
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
 
               const Divider(color: Color(0xFFF0EAE4), height: 1),
 
-              // Reminder rows
-              ...List.generate(tasks.take(3).length, (index) {
-                final task = tasks[index];
-                final isLast = index == tasks.take(3).length - 1;
-                return Column(
-                  children: [
-                    _ReminderRow(
-                      task: task,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => ReminderArrivedScreen(
-                              task: task,
-                              userName: userName,
-                              onDone: () {
-                                if (liveTasks.isNotEmpty) {
-                                  taskRepo.toggleTaskComplete(task.id);
-                                }
-                              },
-                              onSnooze: (minutes) {
-                                if (liveTasks.isNotEmpty) {
-                                  taskRepo.snoozeTask(task.id, minutes: minutes);
-                                }
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content:
-                                        Text("${task.title} snoozed $minutes min ⏳"),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    if (!isLast)
-                      const Divider(
-                        color: Color(0xFFF0EAE4),
-                        height: 1,
-                        indent: 16,
-                        endIndent: 16,
+              // If NO reminders exist: Clean Donkey Empty State (Section 1 requirement)
+              if (pendingTasks.isEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+                  child: Column(
+                    children: [
+                      const Text("🐴", style: TextStyle(fontSize: 32)),
+                      const SizedBox(height: 8),
+                      Text(
+                        "No reminders yet 💙",
+                        style: GoogleFonts.fredoka(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF3E2723),
+                        ),
                       ),
-                  ],
-                );
-              }),
-
-              const SizedBox(height: 10),
+                      const SizedBox(height: 2),
+                      Text(
+                        "Add your first little reminder.",
+                        style: GoogleFonts.quicksand(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.warmBrownLight,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      DonkeyButton(
+                        text: "+ Add Reminder",
+                        height: 40,
+                        isFullWidth: false,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        fontSize: 13,
+                        onPressed: onAdd,
+                      ),
+                    ],
+                  ),
+                ),
+              ] else ...[
+                // Real reminders list
+                ...List.generate(pendingTasks.take(3).length, (index) {
+                  final task = pendingTasks[index];
+                  final isLast = index == pendingTasks.take(3).length - 1;
+                  return Column(
+                    children: [
+                      _ReminderRow(
+                        task: task,
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => ReminderArrivedScreen(
+                                task: task,
+                                userName: userName,
+                                onDone: () => taskRepo.toggleTaskComplete(task.id),
+                                onSnooze: (minutes) {
+                                  taskRepo.snoozeTask(task.id, minutes: minutes);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text("${task.title} snoozed $minutes min ⏳")),
+                                  );
+                                },
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      if (!isLast)
+                        const Divider(
+                          color: Color(0xFFF0EAE4),
+                          height: 1,
+                          indent: 16,
+                          endIndent: 16,
+                        ),
+                    ],
+                  );
+                }),
+                const SizedBox(height: 10),
+              ],
             ],
           ),
         ),
 
-        // Floating + button
-        Positioned(
-          right: 14,
-          bottom: 10,
-          child: GestureDetector(
-            onTap: onAdd,
-            child: Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: const Color(0xFF6FA8E8),
-                shape: BoxShape.circle,
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x406FA8E8),
-                    blurRadius: 12,
-                    offset: Offset(0, 4),
-                  ),
-                ],
+        // Floating + button (only show when reminders exist, to prevent overlapping the empty state button)
+        if (pendingTasks.isNotEmpty)
+          Positioned(
+            right: 14,
+            bottom: 10,
+            child: GestureDetector(
+              onTap: onAdd,
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF6FA8E8),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0x406FA8E8),
+                      blurRadius: 12,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
               ),
-              child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
             ),
           ),
-        ),
       ],
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Single Reminder Row
-// ─────────────────────────────────────────────────────────────────────────────
 class _ReminderRow extends StatelessWidget {
   final TaskModel task;
   final VoidCallback onTap;
@@ -468,8 +443,7 @@ class _ReminderRow extends StatelessWidget {
                 fit: BoxFit.contain,
                 errorBuilder: (ctx, err, st) => CircleAvatar(
                   backgroundColor: AppColors.donkeyBlueLight,
-                  child: const Icon(Icons.pets,
-                      size: 20, color: AppColors.donkeyBlue),
+                  child: const Icon(Icons.pets, size: 20, color: AppColors.donkeyBlue),
                 ),
               ),
             ),
@@ -483,11 +457,8 @@ class _ReminderRow extends StatelessWidget {
                     style: GoogleFonts.fredoka(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: task.isCompleted
-                          ? AppColors.warmBrownSubtle
-                          : const Color(0xFF3E2723),
-                      decoration:
-                          task.isCompleted ? TextDecoration.lineThrough : null,
+                      color: task.isCompleted ? AppColors.warmBrownSubtle : const Color(0xFF3E2723),
+                      decoration: task.isCompleted ? TextDecoration.lineThrough : null,
                     ),
                   ),
                   const SizedBox(height: 2),

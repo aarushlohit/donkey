@@ -31,24 +31,32 @@ class MascotSelector {
     return selectBestMascot(title: title, category: category, timeOfDay: time);
   }
 
+  static bool _hasWord(String text, List<String> words) {
+    for (final w in words) {
+      if (RegExp(r'\b' + RegExp.escape(w) + r'\b', caseSensitive: false).hasMatch(text)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   static MascotProfile selectForTask(TaskModel task) {
     final cat = task.category.toLowerCase();
-    final title = task.title.toLowerCase();
-    final desc = task.description.toLowerCase();
+    final text = "${task.title} ${task.description}".toLowerCase();
 
-    if (cat.contains("study") || title.contains("nptel") || title.contains("study") || title.contains("assignment") || title.contains("read") || title.contains("exam") || desc.contains("study")) {
+    if (cat.contains("study") || _hasWord(text, ["study", "nptel", "assignment", "read", "reading", "exam", "quiz", "homework", "class", "revision"])) {
       return MascotRegistry.mimi;
     }
-    if (cat.contains("food") || title.contains("lunch") || title.contains("dinner") || title.contains("eat") || title.contains("snack") || title.contains("breakfast")) {
+    if (cat.contains("food") || _hasWord(text, ["food", "lunch", "dinner", "breakfast", "eat", "eating", "snack", "meal", "coffee", "tea"])) {
       return MascotRegistry.mochi;
     }
-    if (cat.contains("sleep") || title.contains("night") || title.contains("bed") || title.contains("sleep") || title.contains("tablet") || title.contains("pill")) {
+    if (cat.contains("sleep") || _hasWord(text, ["sleep", "bed", "bedtime", "nap", "night", "rest", "tablet", "pill", "medicine"])) {
       return MascotRegistry.panda;
     }
-    if (cat.contains("exercise") || title.contains("workout") || title.contains("run") || title.contains("gym") || title.contains("walk") || title.contains("stretch")) {
+    if (cat.contains("exercise") || _hasWord(text, ["exercise", "workout", "gym", "run", "running", "walk", "walking", "stretch", "jog", "sports"])) {
       return MascotRegistry.puppy;
     }
-    if (cat.contains("health") || title.contains("med") || title.contains("water") || title.contains("breath") || title.contains("doctor") || title.contains("calm")) {
+    if (cat.contains("health") || _hasWord(text, ["health", "med", "water", "hydrate", "hydration", "breathe", "breath", "doctor", "calm", "yoga"])) {
       return MascotRegistry.bunny;
     }
 

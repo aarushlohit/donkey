@@ -13,6 +13,7 @@ class AuthRepository extends ChangeNotifier {
 
   UserProfile? _currentUser;
   bool _isLoading = true;
+  String? _lastAuthError;
 
   AuthRepository({String? currentUserId}) {
     _initializeAuth();
@@ -21,9 +22,11 @@ class AuthRepository extends ChangeNotifier {
   UserProfile? get currentUser => _currentUser;
   bool get isLoading => _isLoading;
   bool get isAuthenticated => _currentUser != null;
+  String? get lastAuthError => _lastAuthError;
 
   Future<void> _initializeAuth() async {
     _isLoading = true;
+    _lastAuthError = null;
     notifyListeners();
 
     try {
@@ -31,12 +34,10 @@ class AuthRepository extends ChangeNotifier {
       final firebaseUser = _auth.currentUser;
 
       if (firebaseUser != null && !firebaseUser.isAnonymous) {
-        // User is authenticated
         final savedRole = prefs.getString(AppConstants.keyUserRole) ?? "companion";
         final savedMascot = prefs.getString(AppConstants.keySelectedMascot) ?? "donkey";
-        final hasCompletedOnboarding = prefs.getBool(AppConstants.keyHasCompletedOnboarding) ?? false;
+        final hasCompletedOnboarding = prefs.getBool(AppConstants.keyHasCompletedOnboarding) ?? true;
 
-        // Try to fetch latest from Firestore
         try {
           final doc = await _firestore.collection("users").doc(firebaseUser.uid).get();
           if (doc.exists && doc.data() != null) {
@@ -44,20 +45,20 @@ class AuthRepository extends ChangeNotifier {
           } else {
             _currentUser = UserProfile(
               id: firebaseUser.uid,
-              displayName: firebaseUser.displayName ?? "Aria",
+              displayName: firebaseUser.displayName ?? "Donkey Friend",
               email: firebaseUser.email,
               avatarMascotId: savedMascot,
               role: savedRole,
               isAnonymous: false,
               hasCompletedOnboarding: hasCompletedOnboarding,
             );
-            await _firestore.collection("users").doc(firebaseUser.uid).set(_currentUser!.toMap(), SetOptions(merge: true));
+            await _initializeNewUserProfile(firebaseUser.uid, _currentUser!);
           }
         } catch (e) {
-          debugPrint("Firestore fetch error on init: $e");
+          debugPrint("Firestore fetch error on auth init: $e");
           _currentUser = UserProfile(
             id: firebaseUser.uid,
-            displayName: firebaseUser.displayName ?? "Aria",
+            displayName: firebaseUser.displayName ?? "Donkey Friend",
             email: firebaseUser.email,
             avatarMascotId: savedMascot,
             role: savedRole,
@@ -66,15 +67,51 @@ class AuthRepository extends ChangeNotifier {
           );
         }
       } else {
-        // Not authenticated
         _currentUser = null;
       }
     } catch (e) {
-      debugPrint("Auth init error: $e");
+      debugPrint("Auth initialization error: $e");
       _currentUser = null;
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> _initializeNewUserProfile(String userId, UserProfile profile) async {
+    try {
+      await _firestore.collection("users").doc(userId).set(profile.toMap(), SetOptions(merge: true));
+
+      // Initialize default notification preferences
+      await _firestore
+          .collection("users")
+          .doc(userId)
+          .collection("notificationPreferences")
+          .doc("settings")
+          .set({
+        "remindersEnabled": true,
+        "circleAlertsEnabled": true,
+        "sosAlertsEnabled": true,
+        "highPriorityAlarms": true,
+        "soundEnabled": true,
+        "vibrationEnabled": true,
+        "createdAt": FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      // Initialize default safety preferences
+      await _firestore
+          .collection("users")
+          .doc(userId)
+          .collection("safetyPreferences")
+          .doc("settings")
+          .set({
+        "shakeSosEnabled": false,
+        "autoShareLocationOnSos": true,
+        "locationDurationMinutes": 60,
+        "createdAt": FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint("Initialize new user profile error: $e");
     }
   }
 
@@ -84,6 +121,7 @@ class AuthRepository extends ChangeNotifier {
     required String password,
   }) async {
     _isLoading = true;
+    _lastAuthError = null;
     notifyListeners();
 
     try {
@@ -93,8 +131,9 @@ class AuthRepository extends ChangeNotifier {
       );
 
       final firebaseUser = userCredential.user;
+      final cleanName = name.trim().isEmpty ? "Donkey Friend" : name.trim();
       if (firebaseUser != null) {
-        await firebaseUser.updateDisplayName(name.trim());
+        await firebaseUser.updateDisplayName(cleanName);
       }
 
       final userId = firebaseUser?.uid ?? "user_${DateTime.now().millisecondsSinceEpoch}";
@@ -105,7 +144,7 @@ class AuthRepository extends ChangeNotifier {
 
       _currentUser = UserProfile(
         id: userId,
-        displayName: name.trim().isEmpty ? "Aria" : name.trim(),
+        displayName: cleanName,
         email: email.trim(),
         avatarMascotId: "donkey",
         role: "companion",
@@ -113,15 +152,10 @@ class AuthRepository extends ChangeNotifier {
         hasCompletedOnboarding: false,
       );
 
-      // Save to Firestore
-      try {
-        await _firestore
-            .collection("users")
-            .doc(userId)
-            .set(_currentUser!.toMap(), SetOptions(merge: true));
-      } catch (e) {
-        debugPrint("Firestore sign up sync error: $e");
-      }
+      await _initializeNewUserProfile(userId, _currentUser!);
+    } catch (e) {
+      _lastAuthError = e.toString();
+      rethrow;
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -133,6 +167,7 @@ class AuthRepository extends ChangeNotifier {
     required String password,
   }) async {
     _isLoading = true;
+    _lastAuthError = null;
     notifyListeners();
 
     try {
@@ -145,7 +180,6 @@ class AuthRepository extends ChangeNotifier {
       final userId = firebaseUser?.uid ?? "user_${DateTime.now().millisecondsSinceEpoch}";
       final prefs = await SharedPreferences.getInstance();
 
-      // Check Firestore profile
       try {
         final doc = await _firestore.collection("users").doc(userId).get();
         if (doc.exists && doc.data() != null) {
@@ -157,14 +191,14 @@ class AuthRepository extends ChangeNotifier {
           final savedMascot = prefs.getString(AppConstants.keySelectedMascot) ?? "donkey";
           _currentUser = UserProfile(
             id: userId,
-            displayName: firebaseUser?.displayName ?? "Aria",
+            displayName: firebaseUser?.displayName ?? "Donkey Friend",
             email: firebaseUser?.email ?? email.trim(),
             avatarMascotId: savedMascot,
             role: "companion",
             isAnonymous: false,
             hasCompletedOnboarding: hasCompletedOnboarding,
           );
-          await _firestore.collection("users").doc(userId).set(_currentUser!.toMap(), SetOptions(merge: true));
+          await _initializeNewUserProfile(userId, _currentUser!);
         }
       } catch (e) {
         debugPrint("Firestore fetch error on login: $e");
@@ -172,7 +206,7 @@ class AuthRepository extends ChangeNotifier {
         final savedMascot = prefs.getString(AppConstants.keySelectedMascot) ?? "donkey";
         _currentUser = UserProfile(
           id: userId,
-          displayName: firebaseUser?.displayName ?? "Aria",
+          displayName: firebaseUser?.displayName ?? "Donkey Friend",
           email: firebaseUser?.email ?? email.trim(),
           avatarMascotId: savedMascot,
           role: "companion",
@@ -180,6 +214,9 @@ class AuthRepository extends ChangeNotifier {
           hasCompletedOnboarding: hasCompletedOnboarding,
         );
       }
+    } catch (e) {
+      _lastAuthError = e.toString();
+      rethrow;
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -188,6 +225,7 @@ class AuthRepository extends ChangeNotifier {
 
   Future<void> signInWithGoogle() async {
     _isLoading = true;
+    _lastAuthError = null;
     notifyListeners();
 
     try {
@@ -197,6 +235,7 @@ class AuthRepository extends ChangeNotifier {
       final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
 
       if (googleUser == null) {
+        // User cancelled login flow
         _isLoading = false;
         notifyListeners();
         return;
@@ -213,6 +252,9 @@ class AuthRepository extends ChangeNotifier {
       final userId = firebaseUser?.uid ?? "google_user_${DateTime.now().millisecondsSinceEpoch}";
       final prefs = await SharedPreferences.getInstance();
 
+      final displayName = firebaseUser?.displayName ?? googleUser.displayName ?? "Donkey Friend";
+      final email = firebaseUser?.email ?? googleUser.email;
+
       try {
         final doc = await _firestore.collection("users").doc(userId).get();
         if (doc.exists && doc.data() != null) {
@@ -223,22 +265,22 @@ class AuthRepository extends ChangeNotifier {
           final savedMascot = prefs.getString(AppConstants.keySelectedMascot) ?? "donkey";
           _currentUser = UserProfile(
             id: userId,
-            displayName: firebaseUser?.displayName ?? googleUser.displayName ?? "Google User",
-            email: firebaseUser?.email ?? googleUser.email,
+            displayName: displayName,
+            email: email,
             avatarMascotId: savedMascot,
             role: "companion",
             isAnonymous: false,
             hasCompletedOnboarding: false,
           );
-          await _firestore.collection("users").doc(userId).set(_currentUser!.toMap(), SetOptions(merge: true));
+          await _initializeNewUserProfile(userId, _currentUser!);
         }
       } catch (e) {
         debugPrint("Firestore Google sign in sync error: $e");
         final savedMascot = prefs.getString(AppConstants.keySelectedMascot) ?? "donkey";
         _currentUser = UserProfile(
           id: userId,
-          displayName: firebaseUser?.displayName ?? googleUser.displayName ?? "Google User",
-          email: firebaseUser?.email ?? googleUser.email,
+          displayName: displayName,
+          email: email,
           avatarMascotId: savedMascot,
           role: "companion",
           isAnonymous: false,
@@ -247,6 +289,7 @@ class AuthRepository extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint("Google sign in error: $e");
+      _lastAuthError = e.toString();
       rethrow;
     } finally {
       _isLoading = false;
@@ -260,9 +303,14 @@ class AuthRepository extends ChangeNotifier {
 
   Future<void> signOut() async {
     _isLoading = true;
+    _lastAuthError = null;
     notifyListeners();
 
     try {
+      try {
+        final GoogleSignIn googleSignIn = GoogleSignIn();
+        await googleSignIn.signOut();
+      } catch (_) {}
       await _auth.signOut();
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(AppConstants.keyHasCompletedOnboarding);
@@ -337,4 +385,3 @@ class AuthRepository extends ChangeNotifier {
     } catch (_) {}
   }
 }
-

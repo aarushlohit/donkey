@@ -28,6 +28,10 @@ class _CirclePermissionsScreenState extends State<CirclePermissionsScreen> {
   bool _canSendCustomMessages = true;
   bool _canSeeCompletionStatus = true;
   bool _canSeeReminderHistory = false;
+  bool _canShareLiveLocation = true;
+  bool _canSendVoiceCheer = true;
+  bool _canSendCameraCheckIn = true;
+  bool _canReceiveSosAlerts = true;
 
   void _syncPermissions() {
     if (widget.controllerUserId == null || widget.controllerUserId!.isEmpty) return;
@@ -39,6 +43,10 @@ class _CirclePermissionsScreenState extends State<CirclePermissionsScreen> {
       canSendCustomMessages: _canSendCustomMessages,
       canSeeCompletionStatus: _canSeeCompletionStatus,
       canSeeReminderHistory: _canSeeReminderHistory,
+      canShareLiveLocation: _canShareLiveLocation,
+      canSendVoiceCheer: _canSendVoiceCheer,
+      canSendCameraCheckIn: _canSendCameraCheckIn,
+      canReceiveSosAlerts: _canReceiveSosAlerts,
     );
     repo.updatePermissions(widget.controllerUserId!, permissions);
   }
@@ -80,7 +88,17 @@ class _CirclePermissionsScreenState extends State<CirclePermissionsScreen> {
             children: [
               const SizedBox(height: 8),
 
-              // Permissions List
+              // ── Reminders & Tasks Category ──
+              Text(
+                "REMINDERS & NUDGES",
+                style: GoogleFonts.fredoka(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.warmBrownLight,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: 6),
               _PermissionTile(
                 title: "Send reminders",
                 subtitle: "Allow ${widget.userName} to send you reminders",
@@ -123,6 +141,55 @@ class _CirclePermissionsScreenState extends State<CirclePermissionsScreen> {
                 value: _canSeeReminderHistory,
                 onChanged: (v) {
                   setState(() => _canSeeReminderHistory = v);
+                  _syncPermissions();
+                },
+              ),
+
+              const SizedBox(height: 18),
+              // ── Safety & Care Category ──
+              Text(
+                "SAFETY, CARE & LOCATION",
+                style: GoogleFonts.fredoka(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF2E7D32),
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: 6),
+              _PermissionTile(
+                title: "📍 Live Location Sharing",
+                subtitle: "Allow ${widget.userName} to view your live GPS radar",
+                value: _canShareLiveLocation,
+                onChanged: (v) {
+                  setState(() => _canShareLiveLocation = v);
+                  _syncPermissions();
+                },
+              ),
+              _PermissionTile(
+                title: "🎙️ Voice Walkie-Talkie & Cheers",
+                subtitle: "Allow voice check-ins & cheer notes",
+                value: _canSendVoiceCheer,
+                onChanged: (v) {
+                  setState(() => _canSendVoiceCheer = v);
+                  _syncPermissions();
+                },
+              ),
+              _PermissionTile(
+                title: "📷 Visual Photo Check-In",
+                subtitle: "Allow sharing safety camera photos",
+                value: _canSendCameraCheckIn,
+                onChanged: (v) {
+                  setState(() => _canSendCameraCheckIn = v);
+                  _syncPermissions();
+                },
+              ),
+              _PermissionTile(
+                title: "🚨 Emergency SOS Alerts",
+                subtitle: "Receive loud panic alerts & beacons",
+                value: _canReceiveSosAlerts,
+                onChanged: (v) {
+                  setState(() => _canReceiveSosAlerts = v);
                   _syncPermissions();
                 },
               ),

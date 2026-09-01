@@ -3,41 +3,18 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
-import 'package:donkey/features/tasks/data/task_repository.dart';
-import 'package:donkey/features/tasks/domain/models/task_model.dart';
-import 'package:donkey/features/tasks/presentation/screens/reminder_arrived_screen.dart';
+import 'package:donkey/features/notifications/data/notification_repository.dart';
+import 'package:donkey/features/notifications/domain/models/notification_item.dart';
+import 'package:donkey/features/pairing/presentation/screens/circle_screen.dart';
+import 'package:donkey/features/safety/presentation/screens/safety_hub_screen.dart';
 
-class NotificationCenterSheet extends StatefulWidget {
+class NotificationCenterSheet extends StatelessWidget {
   const NotificationCenterSheet({super.key});
 
   @override
-  State<NotificationCenterSheet> createState() => _NotificationCenterSheetState();
-}
-
-class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
-  final Set<String> _readNotificationIds = {};
-
-  @override
   Widget build(BuildContext context) {
-    final taskRepo = context.watch<TaskRepository>();
-    final allTasks = taskRepo.tasks;
-
-    // Generate notifications list from tasks and events
-    final notifications = allTasks.map((t) {
-      final isCircle = t.circleSenderName != null;
-      final timeStr = t.time.isNotEmpty ? t.time : DateFormat('h:mm a').format(t.date);
-      return {
-        'id': t.id,
-        'title': isCircle ? "👥 Donkey Circle" : "${t.category} Reminder",
-        'body': isCircle
-            ? "${t.circleSenderName} sent: ${t.resolvedMessage}"
-            : (t.title.isNotEmpty ? "${t.title} · ${t.resolvedMessage}" : t.resolvedMessage),
-        'time': timeStr,
-        'date': t.date,
-        'isRead': _readNotificationIds.contains(t.id) || t.isCompleted,
-        'task': t,
-      };
-    }).toList();
+    final notifRepo = context.watch<NotificationRepository>();
+    final notifications = notifRepo.notifications;
 
     return Container(
       decoration: const BoxDecoration(
@@ -76,13 +53,7 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
               ),
               if (notifications.isNotEmpty)
                 TextButton(
-                  onPressed: () {
-                    setState(() {
-                      for (final n in notifications) {
-                        _readNotificationIds.add(n['id'] as String);
-                      }
-                    });
-                  },
+                  onPressed: () => notifRepo.markAllAsRead(),
                   child: Text(
                     "Mark all read",
                     style: GoogleFonts.quicksand(
@@ -111,7 +82,7 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      "Donkey will alert you when your reminders arrive! 🌸",
+                      "Donkey will alert you when your reminders, Circle events, or check-ins arrive! 🌸",
                       style: GoogleFonts.quicksand(fontSize: 13, color: AppColors.warmBrownLight),
                       textAlign: TextAlign.center,
                     ),
@@ -127,93 +98,109 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
                 separatorBuilder: (context, index) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
                   final item = notifications[index];
-                  final isRead = item['isRead'] as bool;
-                  final task = item['task'] as TaskModel;
+                  final isRead = item.isRead;
 
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _readNotificationIds.add(item['id'] as String);
-                      });
-                      Navigator.pop(context);
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => ReminderArrivedScreen(
-                            task: task,
-                            onDone: () => taskRepo.markTaskCompleted(task.id),
-                            onSnooze: (m) => taskRepo.snoozeTask(task.id, minutes: m),
+                  return Dismissible(
+                    key: Key(item.id),
+                    direction: DismissDirection.endToStart,
+                    onDismissed: (_) => notifRepo.deleteNotification(item.id),
+                    background: Container(
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFCDD2),
+                        borderRadius: BorderRadius.circular(AppRadius.r16),
+                      ),
+                      child: const Icon(Icons.delete_outline_rounded, color: Color(0xFFC62828)),
+                    ),
+                    child: GestureDetector(
+                      onTap: () {
+                        notifRepo.markAsRead(item.id);
+                        Navigator.pop(context);
+                        if (item.type == NotificationType.circleInvite ||
+                            item.type == NotificationType.circleAccepted ||
+                            item.type == NotificationType.circleCustomReminder) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const CircleScreen()),
+                          );
+                        } else if (item.type == NotificationType.sosActive ||
+                            item.type == NotificationType.sosResolved ||
+                            item.type == NotificationType.safetyCheckin) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const SafetyHubScreen()),
+                          );
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: isRead ? Colors.white.withValues(alpha: 0.7) : Colors.white,
+                          borderRadius: BorderRadius.circular(AppRadius.r16),
+                          border: Border.all(
+                            color: isRead ? AppColors.borderSoft : AppColors.donkeyBlue.withValues(alpha: 0.5),
+                            width: isRead ? 1 : 1.5,
                           ),
                         ),
-                      );
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: isRead ? Colors.white.withValues(alpha: 0.7) : Colors.white,
-                        borderRadius: BorderRadius.circular(AppRadius.r16),
-                        border: Border.all(
-                          color: isRead ? AppColors.borderSoft : AppColors.donkeyBlue.withValues(alpha: 0.5),
-                          width: isRead ? 1 : 1.5,
-                        ),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: isRead ? AppColors.ivorySurface : AppColors.donkeyBlueLight,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Center(
-                              child: Text(
-                                task.circleSenderName != null ? "👥" : "💙",
-                                style: const TextStyle(fontSize: 16),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: isRead ? AppColors.ivorySurface : AppColors.donkeyBlueLight,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Center(
+                                child: Text(
+                                  item.iconEmoji,
+                                  style: const TextStyle(fontSize: 16),
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      item['title'] as String,
-                                      style: GoogleFonts.fredoka(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: isRead ? AppColors.warmBrownLight : AppColors.warmBrown,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          item.title,
+                                          style: GoogleFonts.fredoka(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                            color: isRead ? AppColors.warmBrownLight : AppColors.warmBrown,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
                                       ),
-                                    ),
-                                    Text(
-                                      item['time'] as String,
-                                      style: GoogleFonts.quicksand(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.warmBrownLight,
+                                      Text(
+                                        DateFormat("h:mm a").format(item.timestamp),
+                                        style: GoogleFonts.quicksand(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.warmBrownLight,
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  item['body'] as String,
-                                  style: GoogleFonts.quicksand(
-                                    fontSize: 13,
-                                    color: AppColors.textDark,
-                                    fontWeight: isRead ? FontWeight.w500 : FontWeight.w600,
+                                    ],
                                   ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    item.body,
+                                    style: GoogleFonts.quicksand(
+                                      fontSize: 12.5,
+                                      color: isRead ? AppColors.warmBrownLight : AppColors.textDark,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   );
@@ -221,7 +208,7 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
               ),
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
         ],
       ),
     );

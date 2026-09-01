@@ -8,7 +8,6 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/pairing/data/pairing_repository.dart';
 import 'package:donkey/features/pairing/domain/models/pairing_session.dart';
-import 'package:donkey/features/pairing/domain/models/remote_permissions.dart';
 import 'package:donkey/shared/widgets/donkey_button.dart';
 
 class PairingScreen extends StatefulWidget {
@@ -67,9 +66,71 @@ class _PairingScreenState extends State<PairingScreen> {
     return '$m:$s';
   }
 
+  void _confirmAndConnect(PairingSession targetSession) {
+    bool isConnecting = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r24)),
+          backgroundColor: AppColors.warmCream,
+          title: Text(
+            "Connect with ${targetSession.controllerName}? 💙",
+            style: GoogleFonts.fredoka(fontWeight: FontWeight.w700, color: AppColors.warmBrown),
+          ),
+          content: Text(
+            "Joining ${targetSession.controllerName}'s Donkey Circle will allow you to exchange gentle reminders, safety check-ins, and companion cheers.",
+            style: GoogleFonts.quicksand(fontSize: 13, color: AppColors.warmBrownLight, fontWeight: FontWeight.w600),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isConnecting ? null : () => Navigator.pop(ctx),
+              child: Text("Cancel", style: GoogleFonts.quicksand(color: AppColors.warmBrownLight, fontWeight: FontWeight.w700)),
+            ),
+            DonkeyButton(
+              text: isConnecting ? "Connecting..." : "Connect 💙",
+              isLoading: isConnecting,
+              isFullWidth: false,
+              height: 42,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              onPressed: isConnecting
+                  ? null
+                  : () async {
+                      setDialogState(() => isConnecting = true);
+                      final repo = context.read<PairingRepository>();
+                      final success = await repo.acceptPairingSession(session: targetSession);
+                      if (context.mounted) {
+                        Navigator.pop(ctx); // Close dialog
+                        if (success) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text("💙 Connected with ${targetSession.controllerName}! 🎉"),
+                              backgroundColor: const Color(0xFF2E7D32),
+                            ),
+                          );
+                          Navigator.of(context).pop(); // Close pairing screen
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text("Could not connect. The code might have expired."),
+                              backgroundColor: Color(0xFFC62828),
+                            ),
+                          );
+                        }
+                      }
+                    },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showEnterCodeDialog() {
     final codeCtrl = TextEditingController();
-    bool isSubmitting = false;
+    bool isValidating = false;
+    String? validationError;
 
     showDialog(
       context: context,
@@ -85,10 +146,17 @@ class _PairingScreenState extends State<PairingScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                "Type the 6-digit code or paste the pairing code from your friend's screen.",
+                "Type the 6-digit code or paste pairing token from your friend's screen.",
                 style: GoogleFonts.quicksand(fontSize: 13, color: AppColors.warmBrownLight),
               ),
               const SizedBox(height: 16),
+              if (validationError != null) ...[
+                Text(
+                  validationError!,
+                  style: GoogleFonts.quicksand(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFFC62828)),
+                ),
+                const SizedBox(height: 8),
+              ],
               Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -111,55 +179,42 @@ class _PairingScreenState extends State<PairingScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+              onPressed: isValidating ? null : () => Navigator.pop(ctx),
               child: Text("Cancel", style: GoogleFonts.quicksand(color: AppColors.warmBrownLight, fontWeight: FontWeight.w700)),
             ),
             DonkeyButton(
-              text: isSubmitting ? "Connecting..." : "Connect 💙",
-              isLoading: isSubmitting,
+              text: isValidating ? "Checking..." : "Verify Code 💙",
+              isLoading: isValidating,
               isFullWidth: false,
               height: 42,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              onPressed: isSubmitting
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              onPressed: isValidating
                   ? null
                   : () async {
-                      final text = codeCtrl.text.trim().replaceAll('-', '').replaceAll(' ', '');
+                      final text = codeCtrl.text.trim();
                       if (text.isEmpty) return;
 
-                      setDialogState(() => isSubmitting = true);
+                      setDialogState(() {
+                        isValidating = true;
+                        validationError = null;
+                      });
+
                       final repo = context.read<PairingRepository>();
-                      final rootNav = Navigator.of(context);
-                      final dialogNav = Navigator.of(ctx);
-                      final messenger = ScaffoldMessenger.of(context);
+                      final check = await repo.validatePairingToken(text);
 
-                      final success = await repo.acceptPairingSession(
-                        tokenOrSessionId: text,
-                        permissions: const RemotePermissions(
-                          canCreateRemoteTasks: true,
-                          canSendReminders: true,
-                          canScheduleReminders: true,
-                          canSendCustomMessages: true,
-                          canSeeCompletionStatus: true,
-                        ),
-                      );
-
-                      dialogNav.pop();
-                      if (mounted) {
-                        if (success) {
-                          messenger.showSnackBar(
-                            const SnackBar(
-                              content: Text("Connected successfully to Donkey Circle! 🎉🌸"),
-                              backgroundColor: Color(0xFF2E7D32),
-                            ),
-                          );
-                          rootNav.pop();
-                        } else {
-                          messenger.showSnackBar(
-                            const SnackBar(
-                              content: Text("Invalid or expired code. Please verify and try again."),
-                              backgroundColor: Color(0xFFC62828),
-                            ),
-                          );
+                      if (check["result"] == PairingValidationResult.valid && check["session"] != null) {
+                        if (ctx.mounted) {
+                          Navigator.pop(ctx);
+                        }
+                        if (mounted) {
+                          _confirmAndConnect(check["session"] as PairingSession);
+                        }
+                      } else {
+                        if (ctx.mounted) {
+                          setDialogState(() {
+                            isValidating = false;
+                            validationError = check["message"] as String? ?? "Invalid code. Please try again.";
+                          });
                         }
                       }
                     },
@@ -230,42 +285,21 @@ class _PairingScreenState extends State<PairingScreen> {
                         final rawValue = barcode.rawValue;
                         if (rawValue != null && rawValue.isNotEmpty) {
                           isProcessing = true;
-                          String code = rawValue;
-                          if (code.contains("code=")) {
-                            code = code.split("code=").last.split("&").first;
+                          final repo = context.read<PairingRepository>();
+                          final check = await repo.validatePairingToken(rawValue);
+
+                          if (sheetContext.mounted) {
+                            Navigator.pop(sheetContext);
                           }
 
-                          final repo = context.read<PairingRepository>();
-                          final rootNav = Navigator.of(context);
-                          final sheetNav = Navigator.of(sheetContext);
-                          final messenger = ScaffoldMessenger.of(context);
-
-                          final success = await repo.acceptPairingSession(
-                            tokenOrSessionId: code,
-                            permissions: const RemotePermissions(
-                              canCreateRemoteTasks: true,
-                              canSendReminders: true,
-                              canScheduleReminders: true,
-                              canSendCustomMessages: true,
-                              canSeeCompletionStatus: true,
-                            ),
-                          );
-
-                          sheetNav.pop();
-                          if (mounted) {
-                            if (success) {
-                              messenger.showSnackBar(
-                                const SnackBar(
-                                  content: Text("Connected successfully via QR Code! 🎉🌸"),
-                                  backgroundColor: Color(0xFF2E7D32),
-                                ),
-                              );
-                              rootNav.pop();
-                            } else {
-                              messenger.showSnackBar(
-                                const SnackBar(
-                                  content: Text("QR Code is invalid or has expired."),
-                                  backgroundColor: Color(0xFFC62828),
+                          if (check["result"] == PairingValidationResult.valid && check["session"] != null) {
+                            _confirmAndConnect(check["session"] as PairingSession);
+                          } else {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(check["message"] as String? ?? "QR code invalid or expired."),
+                                  backgroundColor: const Color(0xFFC62828),
                                 ),
                               );
                             }
@@ -289,7 +323,7 @@ class _PairingScreenState extends State<PairingScreen> {
   Widget build(BuildContext context) {
     final code = _session?.token ?? "......";
     final qrData = _session != null
-        ? "donkey://pair?code=${_session!.token}&sessionId=${_session!.sessionId}"
+        ? "donkey://circle/connect?token=${_session!.token}&sessionId=${_session!.sessionId}"
         : "donkey://pair";
 
     return Scaffold(
@@ -348,118 +382,119 @@ class _PairingScreenState extends State<PairingScreen> {
                     ).animate().fadeIn(duration: 400.ms),
                     const SizedBox(height: 6),
                     Text(
-                      "Share this code or let your friend scan the QR code to connect.",
+                      "Your friend scans this QR or enters the 6-digit code to connect instantly 🌸",
                       style: GoogleFonts.quicksand(
-                        fontSize: 14,
+                        fontSize: 13,
                         color: AppColors.warmBrownLight,
                         fontWeight: FontWeight.w600,
-                        height: 1.35,
                       ),
                       textAlign: TextAlign.center,
-                    ).animate().fadeIn(duration: 400.ms, delay: 150.ms),
-                    const SizedBox(height: 24),
+                    ).animate().fadeIn(duration: 400.ms, delay: 100.ms),
+                    const SizedBox(height: 20),
 
-                    // Code Display Card
+                    // QR Card Container
                     Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+                      padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
-                        color: AppColors.donkeyBlueLight,
-                        borderRadius: BorderRadius.circular(AppRadius.r24),
-                        border: Border.all(color: const Color(0xFFDCEEFF), width: 1.5),
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(AppRadius.r28),
+                        border: Border.all(color: AppColors.borderSoft, width: 1.5),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x0E4A3728),
+                            blurRadius: 16,
+                            offset: Offset(0, 6),
+                          ),
+                        ],
                       ),
                       child: Column(
                         children: [
-                          Text(
-                            code,
-                            style: GoogleFonts.fredoka(
-                              fontSize: 38,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 4.0,
-                              color: AppColors.donkeyBlueDark,
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.ivorySurface,
+                              borderRadius: BorderRadius.circular(AppRadius.r20),
+                            ),
+                            child: QrImageView(
+                              data: qrData,
+                              version: QrVersions.auto,
+                              size: 190.0,
+                              eyeStyle: const QrEyeStyle(
+                                eyeShape: QrEyeShape.square,
+                                color: Color(0xFF4A3728),
+                              ),
+                              dataModuleStyle: const QrDataModuleStyle(
+                                dataModuleShape: QrDataModuleShape.square,
+                                color: Color(0xFF4A3728),
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 16),
+
+                          // 6-digit verification code display
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: AppColors.donkeyBlueLight,
+                              borderRadius: BorderRadius.circular(AppRadius.pill),
+                              border: Border.all(color: AppColors.donkeyBlue.withValues(alpha: 0.3)),
+                            ),
+                            child: Text(
+                              code,
+                              style: GoogleFonts.fredoka(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 4,
+                                color: AppColors.donkeyBlueDark,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.access_time_rounded, size: 14, color: AppColors.donkeyBlueDark),
+                              const Icon(Icons.timer_outlined, size: 14, color: AppColors.warmBrownLight),
                               const SizedBox(width: 4),
                               Text(
                                 "Expires in $_formattedTime",
                                 style: GoogleFonts.quicksand(
-                                  fontSize: 13,
-                                  color: AppColors.donkeyBlueDark,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.warmBrownLight,
                                 ),
                               ),
                             ],
                           ),
                         ],
                       ),
-                    ).animate().scale(duration: 500.ms, curve: Curves.easeOutBack),
-                    const SizedBox(height: 20),
+                    ).animate().scale(duration: 400.ms, delay: 150.ms),
 
-                    // QR Code Card
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(AppRadius.r24),
-                        border: Border.all(color: AppColors.borderSoft, width: 1.3),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x0A4A3728),
-                            blurRadius: 12,
-                            offset: Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: QrImageView(
-                        data: qrData,
-                        version: QrVersions.auto,
-                        size: 160.0,
-                        dataModuleStyle: const QrDataModuleStyle(
-                          dataModuleShape: QrDataModuleShape.square,
-                          color: Color(0xFF3E2723),
-                        ),
-                        eyeStyle: const QrEyeStyle(
-                          eyeShape: QrEyeShape.square,
-                          color: Color(0xFF3E2723),
-                        ),
-                      ),
-                    ).animate().fadeIn(duration: 500.ms, delay: 250.ms),
                     const SizedBox(height: 24),
 
-                    // Action Buttons
-                    Row(
-                      children: [
-                        Expanded(
-                          child: DonkeyButton(
-                            text: "📷 Scan QR Code",
-                            height: 52,
-                            fontSize: 15,
-                            onPressed: _openQrScanner,
-                          ),
-                        ),
-                      ],
-                    ).animate().fadeIn(duration: 400.ms, delay: 350.ms).slideY(begin: 0.2, end: 0),
-                    const SizedBox(height: 12),
-
-                    GestureDetector(
-                      onTap: _initSession,
-                      child: Padding(
-                        padding: const EdgeInsets.all(8.0),
-                        child: Text(
-                          "Generate New Code",
-                          style: GoogleFonts.quicksand(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.warmBrownLight,
-                          ),
+                    // Action buttons: Scan Friend's QR / Enter Code
+                    DonkeyButton(
+                      text: "📷 Scan Friend's QR Code",
+                      height: 52,
+                      onPressed: _openQrScanner,
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton(
+                      onPressed: _showEnterCodeDialog,
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: AppColors.donkeyBlue),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
+                        minimumSize: const Size.fromHeight(50),
+                      ),
+                      child: Text(
+                        "⌨️ Enter 6-Digit Code Manually",
+                        style: GoogleFonts.fredoka(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.donkeyBlueDark,
                         ),
                       ),
-                    ).animate().fadeIn(duration: 400.ms, delay: 450.ms),
+                    ),
                     const SizedBox(height: 20),
                   ],
                 ),

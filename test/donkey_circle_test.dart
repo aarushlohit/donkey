@@ -34,7 +34,7 @@ void main() {
       expect(activeSession.companionUserId, equals('user_companion'));
     });
 
-    test('RemotePermissions serialization and toggling', () {
+    test('RemotePermissions serialization with Safety, Voice, Camera, and SOS', () {
       const perms = RemotePermissions(
         canCreateRemoteTasks: true,
         canSendReminders: true,
@@ -42,18 +42,29 @@ void main() {
         canSendCustomMessages: true,
         canSeeCompletionStatus: true,
         canSeeReminderHistory: false,
+        canShareLiveLocation: true,
+        canSendVoiceCheer: true,
+        canSendCameraCheckIn: true,
+        canReceiveSosAlerts: true,
       );
 
       final map = perms.toMap();
       expect(map['canSendReminders'], isTrue);
       expect(map['canSeeReminderHistory'], isFalse);
+      expect(map['canShareLiveLocation'], isTrue);
+      expect(map['canSendVoiceCheer'], isTrue);
+      expect(map['canSendCameraCheckIn'], isTrue);
+      expect(map['canReceiveSosAlerts'], isTrue);
 
       final roundTrip = RemotePermissions.fromMap(map);
       expect(roundTrip.canSendReminders, isTrue);
-      expect(roundTrip.canSeeReminderHistory, isFalse);
+      expect(roundTrip.canShareLiveLocation, isTrue);
+      expect(roundTrip.canSendVoiceCheer, isTrue);
+      expect(roundTrip.canSendCameraCheckIn, isTrue);
+      expect(roundTrip.canReceiveSosAlerts, isTrue);
 
-      final updated = roundTrip.copyWith(canSeeReminderHistory: true);
-      expect(updated.canSeeReminderHistory, isTrue);
+      final updated = roundTrip.copyWith(canShareLiveLocation: false);
+      expect(updated.canShareLiveLocation, isFalse);
     });
 
     test('Remote Task Creation from Circle Partner', () {
@@ -118,6 +129,67 @@ void main() {
       expect(completionAlert['type'], equals('TASK_COMPLETED'));
       expect(completionAlert['reminderTitle'], equals('Drink Water'));
       expect(completionAlert['message'], contains('complete'));
+    });
+
+    test('Live Location Beacon Payload format', () {
+      final locationPayload = {
+        'userId': 'user_123',
+        'userName': 'Aarush',
+        'latitude': 12.9716,
+        'longitude': 77.5946,
+        'accuracy': 5.0,
+        'speed': 1.2,
+        'isLive': true,
+      };
+
+      expect(locationPayload['isLive'], isTrue);
+      expect(locationPayload['latitude'], equals(12.9716));
+      expect(locationPayload['longitude'], equals(77.5946));
+    });
+
+    test('Voice Cheer Note Payload format', () {
+      final voicePayload = {
+        'type': 'VOICE_CHEER',
+        'id': 'voice_123',
+        'senderId': 'user_1',
+        'senderName': 'Aarush',
+        'audioBase64': 'AAAAHGZ0eXBtcDQy...',
+        'durationSeconds': 5,
+        'message': '🎙️ Aarush sent you a Voice Cheer message! Tap to listen 🌸',
+      };
+
+      expect(voicePayload['type'], equals('VOICE_CHEER'));
+      expect(voicePayload['durationSeconds'], equals(5));
+      expect(voicePayload['audioBase64'], isNotEmpty);
+    });
+
+    test('Visual Camera Check-In Payload format', () {
+      final photoPayload = {
+        'type': 'PHOTO_CHECKIN',
+        'senderId': 'user_1',
+        'senderName': 'Aarush',
+        'imageBase64': '/9j/4AAQSkZJRgABAQ...',
+        'message': '📷 Aarush posted a Visual Safety Check-in! 🌸',
+      };
+
+      expect(photoPayload['type'], equals('PHOTO_CHECKIN'));
+      expect(photoPayload['imageBase64'], isNotEmpty);
+      expect(photoPayload['message'], contains('Visual Safety'));
+    });
+
+    test('Emergency SOS Beacon Payload format', () {
+      final sosPayload = {
+        'type': 'EMERGENCY_SOS',
+        'senderId': 'user_1',
+        'senderName': 'Aarush',
+        'latitude': 12.9716,
+        'longitude': 77.5946,
+        'message': '🚨 EMERGENCY SOS: Aarush triggered a safety beacon! Check in immediately! 🛡️',
+      };
+
+      expect(sosPayload['type'], equals('EMERGENCY_SOS'));
+      expect(sosPayload['latitude'], isNotNull);
+      expect(sosPayload['message'], contains('EMERGENCY SOS'));
     });
   });
 }

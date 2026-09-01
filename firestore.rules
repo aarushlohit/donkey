@@ -10,53 +10,77 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
     
-    function isCircleMember(userId, memberUid) {
-      return isAuthenticated() && 
-        exists(/databases/$(database)/documents/users/$(userId)/circle/$(memberUid)) &&
-        get(/databases/$(database)/documents/users/$(userId)/circle/$(memberUid)).data.status == 'accepted';
-    }
-    
-    function hasCirclePermission(userId, memberUid, perm) {
-      return isCircleMember(userId, memberUid) &&
-        get(/databases/$(database)/documents/users/$(userId)/circle/$(memberUid)).data.permission == perm;
+    function isCirclePartner(userId) {
+      return isAuthenticated() && (
+        exists(/databases/$(database)/documents/users/$(userId)/pairings/$(request.auth.uid)) ||
+        exists(/databases/$(database)/documents/users/$(userId)/circle/$(request.auth.uid))
+      );
     }
 
     // User Profile Document (users/{uid})
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
-      allow read: if isCircleMember(userId, request.auth.uid);
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId);
       
       // Reminders Subcollection (users/{uid}/reminders/{reminderId})
       match /reminders/{reminderId} {
-        allow read: if isOwner(userId) || hasCirclePermission(userId, request.auth.uid, 'reminders') || hasCirclePermission(userId, request.auth.uid, 'viewOnly');
-        allow write: if isOwner(userId);
-        allow create, update: if hasCirclePermission(userId, request.auth.uid, 'reminders');
+        allow read: if isOwner(userId) || isCirclePartner(userId);
+        allow write: if isOwner(userId) || isCirclePartner(userId);
       }
 
-      // Legacy tasks path fallback for backwards compatibility
-      match /tasks/{taskId} {
+      // Pairings Subcollection (users/{uid}/pairings/{partnerId})
+      match /pairings/{partnerId} {
+        allow read: if isOwner(userId) || (isAuthenticated() && request.auth.uid == partnerId);
+        allow write: if isOwner(userId) || (isAuthenticated() && request.auth.uid == partnerId);
+      }
+
+      // Legacy Circle Subcollection (users/{uid}/circle/{memberUid})
+      match /circle/{memberUid} {
+        allow read: if isOwner(userId) || (isAuthenticated() && request.auth.uid == memberUid);
+        allow write: if isOwner(userId) || (isAuthenticated() && request.auth.uid == memberUid);
+      }
+
+      // Notifications Subcollection (users/{uid}/notifications/{notificationId})
+      match /notifications/{notificationId} {
+        allow read: if isOwner(userId);
+        allow write: if isOwner(userId) || isAuthenticated();
+      }
+
+      // Circle Activities Stream (users/{uid}/circleActivities/{activityId})
+      match /circleActivities/{activityId} {
+        allow read: if isOwner(userId) || isCirclePartner(userId);
+        allow write: if isOwner(userId) || isAuthenticated();
+      }
+
+      // Safety History Subcollection (users/{uid}/safety_history/{historyId})
+      match /safety_history/{historyId} {
         allow read, write: if isOwner(userId);
       }
-      
-      // Character Preferences Subcollection (users/{uid}/characterPreferences/{characterId})
-      match /characterPreferences/{characterId} {
-        allow read, write: if isOwner(userId);
+
+      // Device Status Subcollection (users/{uid}/deviceStatus/{statusDoc})
+      match /deviceStatus/{statusDoc} {
+        allow read: if isOwner(userId) || isCirclePartner(userId);
+        allow write: if isOwner(userId);
+      }
+
+      // Live GPS Location Subcollection (users/{uid}/location/{locationDoc})
+      match /location/{locationDoc} {
+        allow read: if isOwner(userId) || isCirclePartner(userId);
+        allow write: if isOwner(userId);
       }
       
-      // Notification Preferences Subcollection (users/{uid}/notificationPreferences/{settingDoc})
+      // Notification Preferences
       match /notificationPreferences/{settingDoc} {
         allow read, write: if isOwner(userId);
       }
-      
-      // Circle Subcollection (users/{uid}/circle/{memberUid})
-      match /circle/{memberUid} {
-        allow read: if isOwner(userId) || (isAuthenticated() && request.auth.uid == memberUid);
-        allow write: if isOwner(userId);
-        allow create, update: if isAuthenticated() && request.auth.uid == memberUid;
+
+      // Safety Preferences
+      match /safetyPreferences/{settingDoc} {
+        allow read, write: if isOwner(userId);
       }
     }
 
-    // Temporary Pairing Sessions for Circle Invitations (short-lived)
+    // Temporary Pairing Sessions for QR & Code Connections (short-lived)
     match /pairingSessions/{sessionId} {
       allow read, write: if isAuthenticated();
     }

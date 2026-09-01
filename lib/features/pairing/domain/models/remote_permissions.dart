@@ -7,6 +7,10 @@ class RemotePermissions {
   final bool canSeeReminderHistory;
   final bool canViewTaskStatus;
   final bool canViewDeviceStatus;
+  final bool canShareLiveLocation;
+  final bool canSendVoiceCheer;
+  final bool canSendCameraCheckIn;
+  final bool canReceiveSosAlerts;
 
   const RemotePermissions({
     this.canCreateRemoteTasks = false,
@@ -15,6 +19,10 @@ class RemotePermissions {
     this.canSendCustomMessages = false,
     this.canSeeCompletionStatus = false,
     this.canSeeReminderHistory = false,
+    this.canShareLiveLocation = false,
+    this.canSendVoiceCheer = true,
+    this.canSendCameraCheckIn = true,
+    this.canReceiveSosAlerts = true,
     bool? canViewTaskStatus,
     bool? canViewDeviceStatus,
     bool? canSendSupportMessages,
@@ -33,6 +41,10 @@ class RemotePermissions {
     bool? canViewTaskStatus,
     bool? canViewDeviceStatus,
     bool? canSendSupportMessages,
+    bool? canShareLiveLocation,
+    bool? canSendVoiceCheer,
+    bool? canSendCameraCheckIn,
+    bool? canReceiveSosAlerts,
   }) {
     return RemotePermissions(
       canCreateRemoteTasks: canCreateRemoteTasks ?? this.canCreateRemoteTasks,
@@ -43,6 +55,10 @@ class RemotePermissions {
       canSeeReminderHistory: canSeeReminderHistory ?? this.canSeeReminderHistory,
       canViewTaskStatus: canViewTaskStatus ?? this.canViewTaskStatus,
       canViewDeviceStatus: canViewDeviceStatus ?? this.canViewDeviceStatus,
+      canShareLiveLocation: canShareLiveLocation ?? this.canShareLiveLocation,
+      canSendVoiceCheer: canSendVoiceCheer ?? this.canSendVoiceCheer,
+      canSendCameraCheckIn: canSendCameraCheckIn ?? this.canSendCameraCheckIn,
+      canReceiveSosAlerts: canReceiveSosAlerts ?? this.canReceiveSosAlerts,
     );
   }
 
@@ -56,6 +72,10 @@ class RemotePermissions {
       'canSeeReminderHistory': canSeeReminderHistory,
       'canViewTaskStatus': canViewTaskStatus,
       'canViewDeviceStatus': canViewDeviceStatus,
+      'canShareLiveLocation': canShareLiveLocation,
+      'canSendVoiceCheer': canSendVoiceCheer,
+      'canSendCameraCheckIn': canSendCameraCheckIn,
+      'canReceiveSosAlerts': canReceiveSosAlerts,
     };
   }
 
@@ -69,6 +89,10 @@ class RemotePermissions {
       canSeeReminderHistory: map['canSeeReminderHistory'] ?? false,
       canViewTaskStatus: map['canViewTaskStatus'] ?? false,
       canViewDeviceStatus: map['canViewDeviceStatus'] ?? false,
+      canShareLiveLocation: map['canShareLiveLocation'] ?? false,
+      canSendVoiceCheer: map['canSendVoiceCheer'] ?? true,
+      canSendCameraCheckIn: map['canSendCameraCheckIn'] ?? true,
+      canReceiveSosAlerts: map['canReceiveSosAlerts'] ?? true,
     );
   }
 }
