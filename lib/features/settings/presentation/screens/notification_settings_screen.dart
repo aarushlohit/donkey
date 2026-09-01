@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 
 class NotificationSettingsScreen extends StatefulWidget {
@@ -19,6 +20,42 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
   TimeOfDay _quietStart = const TimeOfDay(hour: 22, minute: 0);
   TimeOfDay _quietEnd = const TimeOfDay(hour: 7, minute: 0);
   bool _circleNotificationsEnabled = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNotificationPreferences();
+  }
+
+  Future<void> _loadNotificationPreferences() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      setState(() {
+        _notificationsEnabled = prefs.getBool('notif_enabled') ?? true;
+        _soundEnabled = prefs.getBool('notif_sound') ?? true;
+        _vibrationEnabled = prefs.getBool('notif_vibration') ?? true;
+        _fullScreenAlarm = prefs.getBool('notif_fullscreen') ?? true;
+        _defaultSnoozeMinutes = prefs.getInt('notif_snooze_mins') ?? 10;
+        _quietHoursEnabled = prefs.getBool('notif_quiet_hours') ?? false;
+        _circleNotificationsEnabled = prefs.getBool('notif_circle') ?? true;
+      });
+    } catch (e) {
+      debugPrint("Load notif prefs error: $e");
+    }
+  }
+
+  Future<void> _savePref(String key, dynamic val) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (val is bool) {
+        await prefs.setBool(key, val);
+      } else if (val is int) {
+        await prefs.setInt(key, val);
+      }
+    } catch (e) {
+      debugPrint("Save notif pref error: $e");
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +138,10 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     ),
                     Switch(
                       value: _notificationsEnabled,
-                      onChanged: (v) => setState(() => _notificationsEnabled = v),
+                      onChanged: (v) {
+                        setState(() => _notificationsEnabled = v);
+                        _savePref('notif_enabled', v);
+                      },
                       activeTrackColor: const Color(0xFF81C784),
                       activeThumbColor: const Color(0xFF2E7D32),
                     ),
@@ -127,7 +167,10 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   title: "Full-Screen Alarm",
                   subtitle: "Show full screen companion alert when reminder fires",
                   value: _fullScreenAlarm,
-                  onChanged: (v) => setState(() => _fullScreenAlarm = v),
+                  onChanged: (v) {
+                    setState(() => _fullScreenAlarm = v);
+                    _savePref('notif_fullscreen', v);
+                  },
                 ),
                 const Divider(height: 1, color: Color(0xFFF4EFEA)),
                 _switchTile(
@@ -135,7 +178,10 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   title: "Play Sound",
                   subtitle: "Friendly companion chime",
                   value: _soundEnabled,
-                  onChanged: (v) => setState(() => _soundEnabled = v),
+                  onChanged: (v) {
+                    setState(() => _soundEnabled = v);
+                    _savePref('notif_sound', v);
+                  },
                 ),
                 const Divider(height: 1, color: Color(0xFFF4EFEA)),
                 _switchTile(
@@ -143,7 +189,10 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   title: "Vibrate",
                   subtitle: "Gentle rhythmic vibration pattern",
                   value: _vibrationEnabled,
-                  onChanged: (v) => setState(() => _vibrationEnabled = v),
+                  onChanged: (v) {
+                    setState(() => _vibrationEnabled = v);
+                    _savePref('notif_vibration', v);
+                  },
                 ),
               ]),
               const SizedBox(height: 20),
@@ -180,7 +229,10 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                       DropdownMenuItem(value: 30, child: Text("30 min")),
                     ],
                     onChanged: (v) {
-                      if (v != null) setState(() => _defaultSnoozeMinutes = v);
+                      if (v != null) {
+                        setState(() => _defaultSnoozeMinutes = v);
+                        _savePref('notif_snooze_mins', v);
+                      }
                     },
                   ),
                 ),
@@ -190,7 +242,10 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   title: "Quiet Hours",
                   subtitle: "Mute non-urgent routine reminders at night",
                   value: _quietHoursEnabled,
-                  onChanged: (v) => setState(() => _quietHoursEnabled = v),
+                  onChanged: (v) {
+                    setState(() => _quietHoursEnabled = v);
+                    _savePref('notif_quiet_hours', v);
+                  },
                 ),
                 if (_quietHoursEnabled) ...[
                   Padding(
@@ -239,7 +294,10 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   title: "Circle Reminders",
                   subtitle: "Allow friends in your Circle to trigger reminders",
                   value: _circleNotificationsEnabled,
-                  onChanged: (v) => setState(() => _circleNotificationsEnabled = v),
+                  onChanged: (v) {
+                    setState(() => _circleNotificationsEnabled = v);
+                    _savePref('notif_circle', v);
+                  },
                 ),
               ]),
               const SizedBox(height: 40),

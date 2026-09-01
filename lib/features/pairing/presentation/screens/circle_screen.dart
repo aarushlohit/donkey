@@ -3,13 +3,126 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/pairing/data/pairing_repository.dart';
+import 'package:donkey/features/pairing/domain/models/pairing_session.dart';
 import 'package:donkey/features/pairing/presentation/screens/pairing_screen.dart';
 import 'package:donkey/features/pairing/presentation/screens/circle_member_dashboard_screen.dart';
+import 'package:donkey/features/pairing/presentation/widgets/donkey_qr_scanner_dialog.dart';
 import 'package:donkey/features/safety/presentation/screens/safety_hub_screen.dart';
 import 'package:donkey/shared/widgets/donkey_button.dart';
 
 class CircleScreen extends StatelessWidget {
   const CircleScreen({super.key});
+
+  void _openQrScanner(BuildContext context) {
+    DonkeyQrScannerDialog.show(
+      context,
+      onCodeScanned: (rawValue) async {
+        final repo = context.read<PairingRepository>();
+        final check = await repo.validatePairingToken(rawValue);
+
+        if (check["result"] == PairingValidationResult.valid && check["session"] != null) {
+          if (context.mounted) {
+            _confirmAndConnect(context, check["session"] as PairingSession);
+          }
+        } else {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(check["message"] as String? ?? "QR code invalid or expired."),
+                backgroundColor: const Color(0xFFC62828),
+              ),
+            );
+          }
+        }
+      },
+    );
+  }
+
+  void _confirmAndConnect(BuildContext context, PairingSession targetSession) {
+    bool isConnecting = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (dialogCtx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r24)),
+          backgroundColor: AppColors.warmCream,
+          title: Text(
+            "Connect with ${targetSession.controllerName}? 💙",
+            style: GoogleFonts.fredoka(fontWeight: FontWeight.w700, color: AppColors.warmBrown),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                "Joining ${targetSession.controllerName}'s Donkey Circle will enable Donkey Friend Access: GPS Radar, Voice Notes, Visual Check-in, and Urgent SOS.",
+                style: GoogleFonts.quicksand(fontSize: 13, color: AppColors.warmBrownLight, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(AppRadius.r16),
+                  border: Border.all(color: AppColors.borderSoft),
+                ),
+                child: Row(
+                  children: [
+                    const Text("🛡️", style: TextStyle(fontSize: 20)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        "Donkey Friend Access: Location, Voice, Camera & SOS Enabled",
+                        style: GoogleFonts.fredoka(fontSize: 12, color: AppColors.donkeyBlueDark),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isConnecting ? null : () => Navigator.pop(ctx),
+              child: Text("Cancel", style: GoogleFonts.quicksand(color: AppColors.warmBrownLight, fontWeight: FontWeight.w700)),
+            ),
+            DonkeyButton(
+              text: isConnecting ? "Connecting..." : "Connect as Donkey Friend 💙",
+              isLoading: isConnecting,
+              isFullWidth: false,
+              height: 42,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              onPressed: isConnecting
+                  ? null
+                  : () async {
+                      setDialogState(() => isConnecting = true);
+                      final repo = context.read<PairingRepository>();
+                      final success = await repo.acceptPairingSession(session: targetSession);
+                      if (dialogCtx.mounted) {
+                        Navigator.pop(ctx);
+                        if (success) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text("💙 Connected with ${targetSession.controllerName} as Donkey Friend! 🎉"),
+                              backgroundColor: const Color(0xFF2E7D32),
+                            ),
+                          );
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text("Could not connect. The code might have expired."),
+                              backgroundColor: Color(0xFFC62828),
+                            ),
+                          );
+                        }
+                      }
+                    },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +148,13 @@ class CircleScreen extends StatelessWidget {
         centerTitle: true,
         actions: [
           IconButton(
+            icon: const Icon(Icons.qr_code_scanner_rounded, color: AppColors.donkeyBlueDark),
+            tooltip: "Scan QR Code",
+            onPressed: () => _openQrScanner(context),
+          ),
+          IconButton(
             icon: const Icon(Icons.person_add_alt_1_rounded, color: AppColors.warmBrown),
+            tooltip: "Add Member",
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const PairingScreen()),
@@ -176,31 +295,40 @@ class CircleScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const PairingScreen()),
-                    );
-                  },
+                  onPressed: () => _openQrScanner(context),
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: AppColors.donkeyBlue),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
                     minimumSize: const Size.fromHeight(48),
                   ),
                   child: Text(
-                    "Invite Someone 📲",
+                    "Scan QR Code 📷",
                     style: GoogleFonts.fredoka(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.donkeyBlueDark),
                   ),
                 ),
               ] else ...[
                 // ── Active Circle List ──
-                Text(
-                  "TRUSTED MEMBERS (${liveConnections.length})",
-                  style: GoogleFonts.fredoka(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.1,
-                    color: AppColors.warmBrown,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      "TRUSTED MEMBERS (${liveConnections.length})",
+                      style: GoogleFonts.fredoka(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.1,
+                        color: AppColors.warmBrown,
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => _openQrScanner(context),
+                      icon: const Icon(Icons.qr_code_scanner, size: 16, color: AppColors.donkeyBlue),
+                      label: Text(
+                        "Scan QR",
+                        style: GoogleFonts.fredoka(fontSize: 12, color: AppColors.donkeyBlue, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 ...liveConnections.map((conn) {
@@ -254,7 +382,7 @@ class CircleScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  "🟢 Connected in Donkey Circle",
+                                  "🟢 Connected in Donkey Circle (Donkey Friend 💙)",
                                   style: GoogleFonts.quicksand(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,

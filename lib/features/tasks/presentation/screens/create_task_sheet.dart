@@ -260,22 +260,27 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
                 ),
               ),
               const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: _categories.map((c) {
-                  final isSel = c["label"] == _category;
-                  return DonkeyCategoryChip(
-                    label: c["label"]!,
-                    icon: c["icon"]!,
-                    isSelected: isSel,
-                    onSelected: () {
-                      setState(() {
-                        _category = c["label"]!;
-                        _onTitleChanged();
-                      });
-                    },
-                  );
-                }).toList(),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: _categories.map((c) {
+                    final isSel = c["label"] == _category;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: DonkeyCategoryChip(
+                        label: c["label"]!,
+                        icon: c["icon"]!,
+                        isSelected: isSel,
+                        onSelected: () {
+                          setState(() {
+                            _category = c["label"]!;
+                            _onTitleChanged();
+                          });
+                        },
+                      ),
+                    );
+                  }).toList(),
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -407,12 +412,14 @@ class _CreateTaskSheetState extends State<CreateTaskSheet> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                opt,
-                                style: GoogleFonts.quicksand(
-                                  fontSize: 14,
-                                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                                  color: isSelected ? const Color(0xFF4F8FD8) : AppColors.textDark,
+                              Expanded(
+                                child: Text(
+                                  opt,
+                                  style: GoogleFonts.quicksand(
+                                    fontSize: 14,
+                                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                    color: isSelected ? const Color(0xFF4F8FD8) : AppColors.textDark,
+                                  ),
                                 ),
                               ),
                               if (isSelected)

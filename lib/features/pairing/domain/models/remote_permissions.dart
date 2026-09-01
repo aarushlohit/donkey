@@ -29,6 +29,20 @@ class RemotePermissions {
   })  : canViewTaskStatus = canViewTaskStatus ?? canSeeCompletionStatus,
         canViewDeviceStatus = canViewDeviceStatus ?? canSeeCompletionStatus;
 
+  const RemotePermissions.fullGuardian()
+      : canCreateRemoteTasks = true,
+        canSendReminders = true,
+        canScheduleReminders = true,
+        canSendCustomMessages = true,
+        canSeeCompletionStatus = true,
+        canSeeReminderHistory = true,
+        canViewTaskStatus = true,
+        canViewDeviceStatus = true,
+        canShareLiveLocation = true,
+        canSendVoiceCheer = true,
+        canSendCameraCheckIn = true,
+        canReceiveSosAlerts = true;
+
   bool get canSendSupportMessages => canSendCustomMessages;
 
   RemotePermissions copyWith({

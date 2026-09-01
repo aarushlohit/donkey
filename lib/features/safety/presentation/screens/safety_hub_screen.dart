@@ -22,9 +22,6 @@ class SafetyHubScreen extends StatefulWidget {
 
 class _SafetyHubScreenState extends State<SafetyHubScreen> {
   final ImagePicker _picker = ImagePicker();
-  final SafetyLocationService _locationService = SafetyLocationService();
-  final VoiceCareService _voiceService = VoiceCareService();
-
   int _selectedDurationMinutes = 60;
   bool _isTakingPhoto = false;
 
@@ -32,17 +29,25 @@ class _SafetyHubScreenState extends State<SafetyHubScreen> {
   Widget build(BuildContext context) {
     final authRepo = context.watch<AuthRepository>();
     final pairingRepo = context.watch<PairingRepository>();
+    final locationService = context.watch<SafetyLocationService>();
+    final voiceService = context.watch<VoiceCareService>();
+
     final user = authRepo.currentUser;
+    final userId = user?.id ?? "demo_user";
+    final userName = user?.displayName ?? "Donkey User";
     final liveConnections = pairingRepo.activePairings;
 
     final partnerUserId = liveConnections.isNotEmpty
-        ? (liveConnections.first.companionUserId == user?.id
+        ? (liveConnections.first.companionUserId == userId
             ? liveConnections.first.controllerUserId
             : (liveConnections.first.companionUserId ?? liveConnections.first.controllerUserId))
         : null;
     final partnerName = liveConnections.isNotEmpty
         ? (liveConnections.first.controllerName.isNotEmpty ? liveConnections.first.controllerName : "Circle Partner")
         : "Partner";
+
+    final isLocationSharing = locationService.isSharing;
+    final isRecordingVoice = voiceService.isRecording;
 
     return Scaffold(
       backgroundColor: AppColors.warmCream,
@@ -73,7 +78,7 @@ class _SafetyHubScreenState extends State<SafetyHubScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -88,10 +93,24 @@ class _SafetyHubScreenState extends State<SafetyHubScreen> {
                   ),
                   borderRadius: BorderRadius.circular(AppRadius.r24),
                   border: Border.all(color: const Color(0xFFC8E6C9), width: 1.5),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x0A2E7D32),
+                      blurRadius: 10,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
                 ),
                 child: Row(
                   children: [
-                    const Text("🏡", style: TextStyle(fontSize: 32)),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Text("🏡", style: TextStyle(fontSize: 28)),
+                    ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -105,7 +124,7 @@ class _SafetyHubScreenState extends State<SafetyHubScreen> {
                               color: const Color(0xFF1B5E20),
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 3),
                           Text(
                             "Share live GPS, voice walkie-talkie notes, safety photos, and emergency alerts with your Donkey Circle.",
                             style: GoogleFonts.quicksand(
@@ -124,144 +143,141 @@ class _SafetyHubScreenState extends State<SafetyHubScreen> {
               const SizedBox(height: 20),
 
               // ── 1. LIVE LOCATION BEACON CARD ──
-              ListenableBuilder(
-                listenable: _locationService,
-                builder: (context, _) {
-                  final isSharing = _locationService.isSharing;
-
-                  return Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(AppRadius.r24),
-                      border: Border.all(
-                        color: isSharing ? const Color(0xFF81C784) : AppColors.borderSoft,
-                        width: 1.3,
-                      ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x084A3728),
-                          blurRadius: 10,
-                          offset: Offset(0, 3),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(AppRadius.r24),
+                  border: Border.all(
+                    color: isLocationSharing ? const Color(0xFF81C784) : AppColors.borderSoft,
+                    width: 1.5,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x084A3728),
+                      blurRadius: 10,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: isLocationSharing ? const Color(0xFFE8F5E9) : AppColors.donkeyBlueLight,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(isLocationSharing ? "📍" : "🛰️", style: const TextStyle(fontSize: 20)),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "Live Location Sharing",
+                                style: GoogleFonts.fredoka(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textDark,
+                                ),
+                              ),
+                              Text(
+                                isLocationSharing
+                                    ? "Active · Broadcasting real-time GPS 📡"
+                                    : "Share your live route with Circle",
+                                style: GoogleFonts.quicksand(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: isLocationSharing ? const Color(0xFF2E7D32) : AppColors.warmBrownLight,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: isLocationSharing,
+                          activeThumbColor: const Color(0xFF2E7D32),
+                          onChanged: (val) async {
+                            if (val) {
+                              final success = await locationService.startLiveLocationSharing(
+                                userId: userId,
+                                userName: userName,
+                                durationMinutes: _selectedDurationMinutes,
+                              );
+                              if (!success && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text("Location permission required to share live location."),
+                                  ),
+                                );
+                              }
+                            } else {
+                              await locationService.stopLiveLocationSharing(userId: userId);
+                            }
+                          },
                         ),
                       ],
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: isSharing ? const Color(0xFFE8F5E9) : AppColors.donkeyBlueLight,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Text(isSharing ? "📍" : "🛰️", style: const TextStyle(fontSize: 20)),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    "Live Location Sharing",
-                                    style: GoogleFonts.fredoka(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textDark,
-                                    ),
-                                  ),
-                                  Text(
-                                    isSharing
-                                        ? "Active · Broadcasting real-time GPS 📡"
-                                        : "Share your live route with Circle",
-                                    style: GoogleFonts.quicksand(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: isSharing ? const Color(0xFF2E7D32) : AppColors.warmBrownLight,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Switch(
-                              value: isSharing,
-                              activeThumbColor: const Color(0xFF2E7D32),
-                              onChanged: (val) async {
-                                if (val) {
-                                  if (user != null) {
-                                    final success = await _locationService.startLiveLocationSharing(
-                                      userId: user.id,
-                                      userName: user.displayName,
-                                      durationMinutes: _selectedDurationMinutes,
-                                    );
-                                    if (!success && context.mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text("Location permission required to share live location."),
-                                        ),
-                                      );
-                                    }
-                                  }
-                                } else {
-                                  if (user != null) {
-                                    await _locationService.stopLiveLocationSharing(userId: user.id);
-                                  }
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                        if (!isSharing) ...[
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [30, 60, 120, 240].map((mins) {
-                              final isSel = _selectedDurationMinutes == mins;
-                              final label = mins >= 60 ? "${mins ~/ 60}h" : "${mins}m";
-                              return Expanded(
-                                child: GestureDetector(
-                                  onTap: () => setState(() => _selectedDurationMinutes = mins),
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                                    padding: const EdgeInsets.symmetric(vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: isSel ? AppColors.donkeyBlueLight : const Color(0xFFF9F6F0),
-                                      borderRadius: BorderRadius.circular(AppRadius.r12),
-                                      border: Border.all(
-                                        color: isSel ? AppColors.donkeyBlue : AppColors.borderSoft,
-                                      ),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      label,
-                                      style: GoogleFonts.fredoka(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: isSel ? AppColors.donkeyBlueDark : AppColors.warmBrownLight,
-                                      ),
-                                    ),
+                    if (!isLocationSharing) ...[
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [30, 60, 120, 240].map((mins) {
+                          final isSel = _selectedDurationMinutes == mins;
+                          final label = mins >= 60 ? "${mins ~/ 60}h" : "${mins}m";
+                          return Expanded(
+                            child: GestureDetector(
+                              onTap: () => setState(() => _selectedDurationMinutes = mins),
+                              child: Container(
+                                margin: const EdgeInsets.symmetric(horizontal: 4),
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: isSel ? AppColors.donkeyBlueLight : const Color(0xFFF9F6F0),
+                                  borderRadius: BorderRadius.circular(AppRadius.r12),
+                                  border: Border.all(
+                                    color: isSel ? AppColors.donkeyBlue : AppColors.borderSoft,
+                                    width: isSel ? 1.5 : 1,
                                   ),
                                 ),
-                              );
-                            }).toList(),
-                          ),
-                        ],
-                      ],
-                    ),
-                  );
-                },
+                                alignment: Alignment.center,
+                                child: Text(
+                                  label,
+                                  style: GoogleFonts.fredoka(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: isSel ? AppColors.donkeyBlueDark : AppColors.warmBrownLight,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
 
               // ── 2. PARTNER LOCATION RADAR ACCESS ──
-              if (partnerUserId != null)
+              if (partnerUserId != null) ...[
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(AppRadius.r20),
-                    border: Border.all(color: AppColors.donkeyBlue, width: 1.2),
+                    border: Border.all(color: AppColors.donkeyBlue, width: 1.3),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x06000000),
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [
@@ -305,137 +321,144 @@ class _SafetyHubScreenState extends State<SafetyHubScreen> {
                           backgroundColor: AppColors.donkeyBlue,
                           foregroundColor: Colors.white,
                           elevation: 0,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(AppRadius.pill),
                           ),
                         ),
                         child: Text(
                           "View Radar",
-                          style: GoogleFonts.fredoka(fontSize: 12, fontWeight: FontWeight.w700),
+                          style: GoogleFonts.fredoka(fontSize: 12.5, fontWeight: FontWeight.w700),
                         ),
                       ),
                     ],
                   ),
                 ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
+              ],
 
               // ── 3. VOICE CHEER & WALKIE-TALKIE CARD ──
-              ListenableBuilder(
-                listenable: _voiceService,
-                builder: (context, _) {
-                  final isRec = _voiceService.isRecording;
-
-                  return Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(AppRadius.r24),
-                      border: Border.all(
-                        color: isRec ? const Color(0xFFEF5350) : AppColors.borderSoft,
-                        width: 1.3,
-                      ),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(AppRadius.r24),
+                  border: Border.all(
+                    color: isRecordingVoice ? const Color(0xFFEF5350) : AppColors.borderSoft,
+                    width: 1.5,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x084A3728),
+                      blurRadius: 10,
+                      offset: Offset(0, 3),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: isRec ? const Color(0xFFFFEBEE) : const Color(0xFFF3E5F5),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Text(isRec ? "🔴" : "🎙️", style: const TextStyle(fontSize: 20)),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    "Voice Cheer & Walkie-Talkie",
-                                    style: GoogleFonts.fredoka(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textDark,
-                                    ),
-                                  ),
-                                  Text(
-                                    isRec ? "Recording audio clip... 🎤" : "Send quick voice notes to Circle",
-                                    style: GoogleFonts.quicksand(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: isRec ? const Color(0xFFC62828) : AppColors.warmBrownLight,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: isRecordingVoice ? const Color(0xFFFFEBEE) : const Color(0xFFF3E5F5),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(isRecordingVoice ? "🔴" : "🎙️", style: const TextStyle(fontSize: 20)),
                         ),
-                        const SizedBox(height: 14),
-                        GestureDetector(
-                          onLongPressStart: (_) async {
-                            await _voiceService.startRecording();
-                          },
-                          onLongPressEnd: (_) async {
-                            final audioBase64 = await _voiceService.stopRecording();
-                            if (audioBase64 != null && partnerUserId != null && user != null) {
-                              await _voiceService.sendVoiceCheer(
-                                senderId: user.id,
-                                senderName: user.displayName,
-                                partnerUserId: partnerUserId,
-                                audioBase64: audioBase64,
-                                durationSeconds: 5,
-                              );
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text("Voice note sent to Donkey Circle! 🎙️🌸"),
-                                    backgroundColor: Color(0xFF2E7D32),
-                                  ),
-                                );
-                              }
-                            }
-                          },
-                          child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            decoration: BoxDecoration(
-                              color: isRec ? const Color(0xFFFFCDD2) : AppColors.donkeyBlueLight,
-                              borderRadius: BorderRadius.circular(AppRadius.r20),
-                              border: Border.all(
-                                color: isRec ? const Color(0xFFEF5350) : AppColors.donkeyBlue,
-                                width: 1.5,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "Voice Cheer & Walkie-Talkie",
+                                style: GoogleFonts.fredoka(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textDark,
+                                ),
                               ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  isRec ? Icons.mic : Icons.mic_none_rounded,
-                                  color: isRec ? const Color(0xFFC62828) : AppColors.donkeyBlueDark,
+                              Text(
+                                isRecordingVoice ? "Recording audio clip... 🎤" : "Send quick voice notes to Circle",
+                                style: GoogleFonts.quicksand(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: isRecordingVoice ? const Color(0xFFC62828) : AppColors.warmBrownLight,
                                 ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  isRec ? "RELEASE TO SEND VOICE NOTE" : "HOLD TO SPEAK VOICE CHEER",
-                                  style: GoogleFonts.fredoka(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: isRec ? const Color(0xFFC62828) : AppColors.donkeyBlueDark,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                  );
-                },
+                    const SizedBox(height: 14),
+                    GestureDetector(
+                      onLongPressStart: (_) async {
+                        await voiceService.startRecording();
+                      },
+                      onLongPressEnd: (_) async {
+                        final audioBase64 = await voiceService.stopRecording();
+                        if (audioBase64 != null && partnerUserId != null) {
+                          await voiceService.sendVoiceCheer(
+                            senderId: userId,
+                            senderName: userName,
+                            partnerUserId: partnerUserId,
+                            audioBase64: audioBase64,
+                            durationSeconds: 5,
+                          );
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text("Voice note sent to Donkey Circle! 🎙️🌸"),
+                                backgroundColor: Color(0xFF2E7D32),
+                              ),
+                            );
+                          }
+                        } else if (context.mounted && partnerUserId == null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text("Connect with a friend in Circle first to send voice notes! 🌸"),
+                            ),
+                          );
+                        }
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        decoration: BoxDecoration(
+                          color: isRecordingVoice ? const Color(0xFFFFCDD2) : AppColors.donkeyBlueLight,
+                          borderRadius: BorderRadius.circular(AppRadius.r20),
+                          border: Border.all(
+                            color: isRecordingVoice ? const Color(0xFFEF5350) : AppColors.donkeyBlue,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              isRecordingVoice ? Icons.mic : Icons.mic_none_rounded,
+                              color: isRecordingVoice ? const Color(0xFFC62828) : AppColors.donkeyBlueDark,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              isRecordingVoice ? "RELEASE TO SEND VOICE NOTE" : "HOLD TO SPEAK VOICE CHEER",
+                              style: GoogleFonts.fredoka(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: isRecordingVoice ? const Color(0xFFC62828) : AppColors.donkeyBlueDark,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -445,12 +468,19 @@ class _SafetyHubScreenState extends State<SafetyHubScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(AppRadius.r24),
-                  border: Border.all(color: AppColors.borderSoft, width: 1.3),
+                  border: Border.all(color: AppColors.borderSoft, width: 1.5),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x084A3728),
+                      blurRadius: 10,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
                 ),
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(10),
                       decoration: const BoxDecoration(
                         color: Color(0xFFFFF3E0),
                         shape: BoxShape.circle,
@@ -492,31 +522,35 @@ class _SafetyHubScreenState extends State<SafetyHubScreen> {
                                   imageQuality: 65,
                                   maxWidth: 800,
                                 );
-                                if (photo != null && user != null) {
+                                if (photo != null) {
                                   final bytes = await File(photo.path).readAsBytes();
                                   final b64 = base64Encode(bytes);
 
                                   final payload = {
                                     "type": "PHOTO_CHECKIN",
-                                    "senderId": user.id,
-                                    "senderName": user.displayName,
+                                    "senderId": userId,
+                                    "senderName": userName,
                                     "imageBase64": b64,
                                     "timestamp": FieldValue.serverTimestamp(),
-                                    "message": "📷 ${user.displayName} posted a Visual Safety Check-in! 🌸",
+                                    "message": "📷 $userName posted a Visual Safety Check-in! 🌸",
                                   };
 
-                                  await FirebaseFirestore.instance
-                                      .collection("users")
-                                      .doc(user.id)
-                                      .collection("circleActivities")
-                                      .add(payload);
-
-                                  if (partnerUserId != null) {
+                                  try {
                                     await FirebaseFirestore.instance
                                         .collection("users")
-                                        .doc(partnerUserId)
+                                        .doc(userId)
                                         .collection("circleActivities")
                                         .add(payload);
+
+                                    if (partnerUserId != null) {
+                                      await FirebaseFirestore.instance
+                                          .collection("users")
+                                          .doc(partnerUserId)
+                                          .collection("circleActivities")
+                                          .add(payload);
+                                    }
+                                  } catch (e) {
+                                    debugPrint("Firestore photo check-in error: $e");
                                   }
 
                                   if (context.mounted) {
@@ -538,14 +572,14 @@ class _SafetyHubScreenState extends State<SafetyHubScreen> {
                         backgroundColor: const Color(0xFFFF9800),
                         foregroundColor: Colors.white,
                         elevation: 0,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
                       ),
                       child: Text(
                         _isTakingPhoto ? "Snapping..." : "Take Photo",
-                        style: GoogleFonts.fredoka(fontSize: 12, fontWeight: FontWeight.w700),
+                        style: GoogleFonts.fredoka(fontSize: 12.5, fontWeight: FontWeight.w700),
                       ),
                     ),
                   ],
@@ -567,7 +601,7 @@ class _SafetyHubScreenState extends State<SafetyHubScreen> {
                       ),
                       content: Text(
                         "This will immediately sound an alarm on your Donkey Circle partner's phone and share your exact GPS beacon.",
-                        style: GoogleFonts.quicksand(fontSize: 13, color: const Color(0xFFB71C1C)),
+                        style: GoogleFonts.quicksand(fontSize: 13, color: const Color(0xFFB71C1C), fontWeight: FontWeight.w600),
                       ),
                       actions: [
                         TextButton(
@@ -582,26 +616,24 @@ class _SafetyHubScreenState extends State<SafetyHubScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           onPressed: () async {
                             Navigator.pop(ctx);
-                            if (user != null) {
-                              final partnerIds = liveConnections
-                                  .map((p) => p.companionUserId == user.id ? p.controllerUserId : (p.companionUserId ?? p.controllerUserId))
-                                  .toList();
+                            final partnerIds = liveConnections
+                                .map((p) => p.companionUserId == userId ? p.controllerUserId : (p.companionUserId ?? p.controllerUserId))
+                                .toList();
 
-                              await _locationService.sendEmergencySos(
-                                userId: user.id,
-                                userName: user.displayName,
-                                partnerIds: partnerIds,
+                            await locationService.sendEmergencySos(
+                              userId: userId,
+                              userName: userName,
+                              partnerIds: partnerIds,
+                            );
+
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text("🚨 Emergency SOS Beacon Broadcasted to Donkey Circle!"),
+                                  backgroundColor: Color(0xFFC62828),
+                                  duration: Duration(seconds: 5),
+                                ),
                               );
-
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text("🚨 Emergency SOS Beacon Broadcasted to Donkey Circle!"),
-                                    backgroundColor: Color(0xFFC62828),
-                                    duration: Duration(seconds: 5),
-                                  ),
-                                );
-                              }
                             }
                           },
                         ),

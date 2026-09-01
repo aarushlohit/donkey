@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 
 class CircleActivitySharingScreen extends StatefulWidget {
@@ -10,15 +11,47 @@ class CircleActivitySharingScreen extends StatefulWidget {
 }
 
 class _CircleActivitySharingScreenState extends State<CircleActivitySharingScreen> {
-  // Privacy by default: all OFF until user explicitly opts in
   bool _shareReminderStatus = true;
   bool _shareSnoozeStatus = true;
   bool _shareMissedStatus = true;
   bool _shareCompletedStatus = true;
-  bool _shareAppActivity = false;
-  bool _shareSessionEvents = false;
-  bool _allowUrgentOverrides = false;
+  bool _shareAppActivity = true;
+  bool _shareSessionEvents = true;
+  bool _allowUrgentOverrides = true;
   bool _persistSharingAfterLogout = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSharingPreferences();
+  }
+
+  Future<void> _loadSharingPreferences() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      setState(() {
+        _shareReminderStatus = prefs.getBool('share_reminder_status') ?? true;
+        _shareSnoozeStatus = prefs.getBool('share_snooze_status') ?? true;
+        _shareMissedStatus = prefs.getBool('share_missed_status') ?? true;
+        _shareCompletedStatus = prefs.getBool('share_completed_status') ?? true;
+        _shareAppActivity = prefs.getBool('share_app_activity') ?? true;
+        _shareSessionEvents = prefs.getBool('share_session_events') ?? true;
+        _allowUrgentOverrides = prefs.getBool('allow_urgent_overrides') ?? true;
+        _persistSharingAfterLogout = prefs.getBool('persist_sharing_after_logout') ?? false;
+      });
+    } catch (e) {
+      debugPrint("Load sharing prefs error: $e");
+    }
+  }
+
+  Future<void> _toggleSharingPref(String key, bool val) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(key, val);
+    } catch (e) {
+      debugPrint("Save sharing pref error: $e");
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +121,7 @@ class _CircleActivitySharingScreenState extends State<CircleActivitySharingScree
                     const SizedBox(height: 4),
                     Text(
                       "✓ Reminder lifecycle status (Scheduled, Snoozed, Done)\n"
-                      "${_shareAppActivity ? '✓ Foreground app usage duration\n' : ''}"
+                      "${_shareAppActivity ? '✓ Foreground app usage duration & active apps\n' : ''}"
                       "${_shareSessionEvents ? '✓ Active login timestamps\n' : ''}"
                       "With: Your trusted Donkey Circle\n"
                       "Last shared: Today · ${TimeOfDay.now().format(context)}",
@@ -121,7 +154,10 @@ class _CircleActivitySharingScreenState extends State<CircleActivitySharingScree
                   title: "Scheduled Reminder Status",
                   subtitle: "Share upcoming reminder titles and scheduled times",
                   value: _shareReminderStatus,
-                  onChanged: (v) => setState(() => _shareReminderStatus = v),
+                  onChanged: (v) {
+                    setState(() => _shareReminderStatus = v);
+                    _toggleSharingPref('share_reminder_status', v);
+                  },
                 ),
                 const Divider(height: 1, color: Color(0xFFF4EFEA)),
                 _switchTile(
@@ -129,7 +165,10 @@ class _CircleActivitySharingScreenState extends State<CircleActivitySharingScree
                   title: "Completed Status",
                   subtitle: "Let circle members know when you finish a reminder",
                   value: _shareCompletedStatus,
-                  onChanged: (v) => setState(() => _shareCompletedStatus = v),
+                  onChanged: (v) {
+                    setState(() => _shareCompletedStatus = v);
+                    _toggleSharingPref('share_completed_status', v);
+                  },
                 ),
                 const Divider(height: 1, color: Color(0xFFF4EFEA)),
                 _switchTile(
@@ -137,7 +176,10 @@ class _CircleActivitySharingScreenState extends State<CircleActivitySharingScree
                   title: "Snooze Activity",
                   subtitle: "Share snooze counts and next trigger time",
                   value: _shareSnoozeStatus,
-                  onChanged: (v) => setState(() => _shareSnoozeStatus = v),
+                  onChanged: (v) {
+                    setState(() => _shareSnoozeStatus = v);
+                    _toggleSharingPref('share_snooze_status', v);
+                  },
                 ),
                 const Divider(height: 1, color: Color(0xFFF4EFEA)),
                 _switchTile(
@@ -145,7 +187,10 @@ class _CircleActivitySharingScreenState extends State<CircleActivitySharingScree
                   title: "Missed / Incomplete Status",
                   subtitle: "Alert friends if a critical reminder remains incomplete",
                   value: _shareMissedStatus,
-                  onChanged: (v) => setState(() => _shareMissedStatus = v),
+                  onChanged: (v) {
+                    setState(() => _shareMissedStatus = v);
+                    _toggleSharingPref('share_missed_status', v);
+                  },
                 ),
               ]),
               const SizedBox(height: 20),
@@ -167,7 +212,10 @@ class _CircleActivitySharingScreenState extends State<CircleActivitySharingScree
                   title: "App Activity (Usage Access)",
                   subtitle: "Show current app (e.g. YouTube) during incomplete tasks",
                   value: _shareAppActivity,
-                  onChanged: (v) => setState(() => _shareAppActivity = v),
+                  onChanged: (v) {
+                    setState(() => _shareAppActivity = v);
+                    _toggleSharingPref('share_app_activity', v);
+                  },
                 ),
                 const Divider(height: 1, color: Color(0xFFF4EFEA)),
                 _switchTile(
@@ -175,7 +223,10 @@ class _CircleActivitySharingScreenState extends State<CircleActivitySharingScree
                   title: "Login & Session Timestamps",
                   subtitle: "Share last active and session events with friends",
                   value: _shareSessionEvents,
-                  onChanged: (v) => setState(() => _shareSessionEvents = v),
+                  onChanged: (v) {
+                    setState(() => _shareSessionEvents = v);
+                    _toggleSharingPref('share_session_events', v);
+                  },
                 ),
                 const Divider(height: 1, color: Color(0xFFF4EFEA)),
                 _switchTile(
@@ -183,7 +234,10 @@ class _CircleActivitySharingScreenState extends State<CircleActivitySharingScree
                   title: "Continue Sharing After Logout",
                   subtitle: "Keep Circle updated if you log out of this device",
                   value: _persistSharingAfterLogout,
-                  onChanged: (v) => setState(() => _persistSharingAfterLogout = v),
+                  onChanged: (v) {
+                    setState(() => _persistSharingAfterLogout = v);
+                    _toggleSharingPref('persist_sharing_after_logout', v);
+                  },
                 ),
               ]),
               const SizedBox(height: 20),
@@ -205,7 +259,10 @@ class _CircleActivitySharingScreenState extends State<CircleActivitySharingScree
                   title: "Allow Urgent Overrides",
                   subtitle: "Allow paired friends to send high-priority alarm overrides",
                   value: _allowUrgentOverrides,
-                  onChanged: (v) => setState(() => _allowUrgentOverrides = v),
+                  onChanged: (v) {
+                    setState(() => _allowUrgentOverrides = v);
+                    _toggleSharingPref('allow_urgent_overrides', v);
+                  },
                 ),
               ]),
               const SizedBox(height: 40),

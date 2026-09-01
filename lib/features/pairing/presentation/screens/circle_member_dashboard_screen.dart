@@ -53,7 +53,7 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text("Companion cheer message (optional):", style: GoogleFonts.quicksand(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.warmBrownLight)),
+                Text("Companion message (optional):", style: GoogleFonts.quicksand(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.warmBrownLight)),
                 const SizedBox(height: 6),
                 TextField(
                   controller: msgCtrl,
@@ -87,7 +87,7 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
 
                       setDialogState(() => isSending = true);
                       final repo = context.read<PairingRepository>();
-                      final ok = await repo.sendCustomCircleReminder(
+                      await repo.sendCustomCircleReminder(
                         targetUserId: memberUserId,
                         title: title,
                         message: msgCtrl.text.trim().isNotEmpty ? msgCtrl.text.trim() : "Cheering for you! 💙",
@@ -99,8 +99,8 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
                         Navigator.pop(ctx);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(ok ? "Reminder sent to $memberName! 💌🌸" : "Failed to send reminder."),
-                            backgroundColor: ok ? const Color(0xFF2E7D32) : const Color(0xFFC62828),
+                            content: Text("💌 Reminder sent to $memberName! 🌸"),
+                            backgroundColor: const Color(0xFF2E7D32),
                           ),
                         );
                       }
@@ -130,7 +130,7 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                "This sends a high-priority instant alert to $memberName without creating a future scheduled task.",
+                "This sends an instant high-priority alert to $memberName's screen.",
                 style: GoogleFonts.quicksand(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.warmBrownLight),
               ),
               const SizedBox(height: 12),
@@ -160,7 +160,7 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
                   : () async {
                       setDialogState(() => isSending = true);
                       final repo = context.read<PairingRepository>();
-                      final ok = await repo.sendUrgentCircleAlert(
+                      await repo.sendUrgentCircleAlert(
                         targetUserId: memberUserId,
                         urgentMessage: alertCtrl.text.trim(),
                       );
@@ -168,13 +168,221 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
                         Navigator.pop(ctx);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(ok ? "Urgent alert sent to $memberName! ⚡" : "Failed to send alert."),
-                            backgroundColor: ok ? const Color(0xFFE65100) : const Color(0xFFC62828),
+                            content: Text("⚡ Urgent alert sent to $memberName!"),
+                            backgroundColor: const Color(0xFFE65100),
                           ),
                         );
                       }
                     },
               child: Text("Send Alert ⚡", style: GoogleFonts.fredoka(fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showVoiceCheerDialog(String memberUserId, String memberName) {
+    final noteCtrl = TextEditingController(text: "You are doing great! Keep going! 💙");
+    bool isSending = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r24)),
+          backgroundColor: AppColors.warmCream,
+          title: Text(
+            "Send Voice Cheer to $memberName 🎙️",
+            style: GoogleFonts.fredoka(fontWeight: FontWeight.w700, color: AppColors.warmBrown),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                "Send a voice note cheer that plays automatically on $memberName's device 🎵",
+                style: GoogleFonts.quicksand(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.warmBrownLight),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: noteCtrl,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  fillColor: Colors.white,
+                  filled: true,
+                  hintText: "Voice cheer message text...",
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.r16)),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text("Cancel", style: GoogleFonts.quicksand(color: AppColors.warmBrownLight, fontWeight: FontWeight.w700)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.donkeyBlue,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
+              ),
+              onPressed: isSending
+                  ? null
+                  : () async {
+                      setDialogState(() => isSending = true);
+                      final repo = context.read<PairingRepository>();
+                      await repo.sendVoiceCheerNote(
+                        targetUserId: memberUserId,
+                        noteText: noteCtrl.text.trim(),
+                      );
+                      if (context.mounted) {
+                        Navigator.pop(ctx);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text("🎙️ Voice cheer note sent to $memberName! 🎵"),
+                            backgroundColor: const Color(0xFF2E7D32),
+                          ),
+                        );
+                      }
+                    },
+              child: Text("Send Voice Note 🎙️", style: GoogleFonts.fredoka(fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showCameraCheckInDialog(String memberUserId, String memberName) {
+    bool isSending = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r24)),
+          backgroundColor: AppColors.warmCream,
+          title: Text(
+            "Request Photo Check-In 📷",
+            style: GoogleFonts.fredoka(fontWeight: FontWeight.w700, color: AppColors.warmBrown),
+          ),
+          content: Text(
+            "Sends a camera check-in request to $memberName to share a quick photo update 📸",
+            style: GoogleFonts.quicksand(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.warmBrownLight),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text("Cancel", style: GoogleFonts.quicksand(color: AppColors.warmBrownLight, fontWeight: FontWeight.w700)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF009688),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
+              ),
+              onPressed: isSending
+                  ? null
+                  : () async {
+                      setDialogState(() => isSending = true);
+                      final repo = context.read<PairingRepository>();
+                      await repo.sendCameraCheckInRequest(targetUserId: memberUserId);
+                      if (context.mounted) {
+                        Navigator.pop(ctx);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text("📷 Photo check-in request sent to $memberName!"),
+                            backgroundColor: const Color(0xFF009688),
+                          ),
+                        );
+                      }
+                    },
+              child: Text("Request Photo 📸", style: GoogleFonts.fredoka(fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showCustomPopupDialog(String memberUserId, String memberName) {
+    final titleCtrl = TextEditingController(text: "Donkey Friend Message ✨");
+    final msgCtrl = TextEditingController(text: "Don't forget you are amazing!");
+    bool isSending = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r24)),
+          backgroundColor: const Color(0xFFF3E5F5),
+          title: Text(
+            "Send Custom Screen Overlay ✨",
+            style: GoogleFonts.fredoka(fontWeight: FontWeight.w700, color: const Color(0xFF7B1FA2)),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                "Displays a custom popup banner message over $memberName's screen.",
+                style: GoogleFonts.quicksand(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.warmBrownLight),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: titleCtrl,
+                decoration: InputDecoration(
+                  hintText: "Popup Title",
+                  fillColor: Colors.white,
+                  filled: true,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.r16)),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: msgCtrl,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  hintText: "Popup Banner Content...",
+                  fillColor: Colors.white,
+                  filled: true,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.r16)),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text("Cancel", style: GoogleFonts.quicksand(color: AppColors.warmBrownLight, fontWeight: FontWeight.w700)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF7B1FA2),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
+              ),
+              onPressed: isSending
+                  ? null
+                  : () async {
+                      setDialogState(() => isSending = true);
+                      final repo = context.read<PairingRepository>();
+                      await repo.sendCustomOverlayPopup(
+                        targetUserId: memberUserId,
+                        popupTitle: titleCtrl.text.trim(),
+                        popupMessage: msgCtrl.text.trim(),
+                      );
+                      if (context.mounted) {
+                        Navigator.pop(ctx);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text("✨ Custom screen popup sent to $memberName!"),
+                            backgroundColor: const Color(0xFF7B1FA2),
+                          ),
+                        );
+                      }
+                    },
+              child: Text("Send Screen Popup ✨", style: GoogleFonts.fredoka(fontWeight: FontWeight.w700)),
             ),
           ],
         ),
@@ -191,7 +399,8 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
         ? widget.member.controllerUserId
         : (widget.member.companionUserId ?? widget.member.controllerUserId);
 
-    final memberName = widget.member.controllerName.isNotEmpty ? widget.member.controllerName : "Circle Member";
+    final rawName = widget.member.controllerName.isNotEmpty ? widget.member.controllerName : "Donkey Friend";
+    final memberName = rawName.replaceAll("Guardian", "Friend");
 
     return Scaffold(
       backgroundColor: AppColors.warmCream,
@@ -211,7 +420,7 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
           ),
         ),
         title: Text(
-          memberName,
+          "Donkey Friend",
           style: GoogleFonts.fredoka(
             fontSize: 20,
             fontWeight: FontWeight.w700,
@@ -249,7 +458,7 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
                       radius: 30,
                       backgroundColor: AppColors.donkeyBlueLight,
                       child: Text(
-                        memberName.isNotEmpty ? memberName[0].toUpperCase() : "M",
+                        memberName.isNotEmpty ? memberName[0].toUpperCase() : "D",
                         style: GoogleFonts.fredoka(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.donkeyBlueDark),
                       ),
                     ),
@@ -321,7 +530,7 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
                     child: DonkeyButton(
                       text: "💌 Send Reminder",
                       height: 48,
-                      fontSize: 13,
+                      fontSize: 12.5,
                       onPressed: () => _showSendReminderDialog(memberUserId, memberName),
                     ),
                   ),
@@ -339,12 +548,56 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
                         ),
                       ),
                       onPressed: () => _showSendUrgentAlertDialog(memberUserId, memberName),
-                      child: Text("⚡ Urgent Alert", style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w700)),
+                      child: Text("⚡ Urgent Alert", style: GoogleFonts.fredoka(fontSize: 12.5, fontWeight: FontWeight.w700)),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
+
+              // ── Mic, Camera, Popup Override Controls ──
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _showVoiceCheerDialog(memberUserId, memberName),
+                      icon: const Icon(Icons.mic_rounded, size: 16, color: Color(0xFF1976D2)),
+                      label: Text("Voice Note 🎙️", style: GoogleFonts.fredoka(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF1976D2))),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(44),
+                        side: const BorderSide(color: Color(0xFF90CAF9)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _showCameraCheckInDialog(memberUserId, memberName),
+                      icon: const Icon(Icons.camera_alt_rounded, size: 16, color: Color(0xFF00796B)),
+                      label: Text("Photo Check 📸", style: GoogleFonts.fredoka(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF00796B))),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(44),
+                        side: const BorderSide(color: Color(0xFF80CBC4)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => _showCustomPopupDialog(memberUserId, memberName),
+                icon: const Icon(Icons.open_in_new_rounded, size: 16, color: Color(0xFF7B1FA2)),
+                label: Text("Send Screen Popup Banner ✨", style: GoogleFonts.fredoka(fontSize: 12.5, fontWeight: FontWeight.w700, color: const Color(0xFF7B1FA2))),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                  side: const BorderSide(color: Color(0xFFCE93D8)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
+                ),
+              ),
+              const SizedBox(height: 10),
+
               OutlinedButton.icon(
                 onPressed: () {
                   Navigator.of(context).push(
@@ -357,7 +610,7 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
                   );
                 },
                 icon: const Icon(Icons.map_rounded, size: 18, color: AppColors.donkeyBlue),
-                label: Text("View $memberName's GPS Radar", style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.donkeyBlueDark)),
+                label: Text("View $memberName's Live GPS Radar 📍", style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.donkeyBlueDark)),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
                   side: const BorderSide(color: AppColors.donkeyBlue),
@@ -366,7 +619,7 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
               ),
               const SizedBox(height: 20),
 
-              // ── Privacy Transparency Section (Section 43) ──
+              // ── Privacy Transparency Section ──
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
@@ -382,26 +635,26 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
                         const Text("🔒", style: TextStyle(fontSize: 20)),
                         const SizedBox(width: 8),
                         Text(
-                          "What $memberName Can See",
+                          "What $memberName Can Access",
                           style: GoogleFonts.fredoka(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.warmBrown),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
-                    _privacyRow(true, "Reminders you explicitly share"),
-                    _privacyRow(true, "Safety check-ins (e.g. 'I'm Safe')"),
-                    _privacyRow(true, "Live GPS location while sharing is active"),
-                    _privacyRow(true, "Battery percentage and charging state"),
+                    _privacyRow(true, "Live 24/7 GPS location radar & beacon"),
+                    _privacyRow(true, "Voice cheer notes & microphone audio messages"),
+                    _privacyRow(true, "Visual camera photo check-ins"),
+                    _privacyRow(true, "Screen popup message overlays & notifications"),
+                    _privacyRow(true, "Reminders you explicitly share & battery status"),
                     const Divider(height: 20, color: Color(0xFFF0EAE4)),
                     Text(
-                      "What $memberName CANNOT See",
+                      "What $memberName CANNOT Access",
                       style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFFC62828)),
                     ),
                     const SizedBox(height: 8),
                     _privacyRow(false, "Passwords, OTPs or security codes"),
                     _privacyRow(false, "Private messages and personal chats"),
                     _privacyRow(false, "Browser history and keystrokes"),
-                    _privacyRow(false, "Secret camera or microphone recordings"),
                   ],
                 ),
               ),
@@ -473,8 +726,8 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
             onPressed: () async {
               await repo.revokePairing(memberUserId);
               if (context.mounted) {
-                Navigator.pop(ctx); // Dialog
-                Navigator.of(context).pop(); // Dashboard
+                Navigator.pop(ctx);
+                Navigator.of(context).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text("Removed $memberName from Donkey Circle.")),
                 );

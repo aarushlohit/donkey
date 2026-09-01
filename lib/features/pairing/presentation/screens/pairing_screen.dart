@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
 import 'package:donkey/features/pairing/data/pairing_repository.dart';
 import 'package:donkey/features/pairing/domain/models/pairing_session.dart';
 import 'package:donkey/shared/widgets/donkey_button.dart';
+import 'package:donkey/features/pairing/presentation/widgets/donkey_qr_scanner_dialog.dart';
 
 class PairingScreen extends StatefulWidget {
   const PairingScreen({super.key});
@@ -79,9 +79,35 @@ class _PairingScreenState extends State<PairingScreen> {
             "Connect with ${targetSession.controllerName}? 💙",
             style: GoogleFonts.fredoka(fontWeight: FontWeight.w700, color: AppColors.warmBrown),
           ),
-          content: Text(
-            "Joining ${targetSession.controllerName}'s Donkey Circle will allow you to exchange gentle reminders, safety check-ins, and companion cheers.",
-            style: GoogleFonts.quicksand(fontSize: 13, color: AppColors.warmBrownLight, fontWeight: FontWeight.w600),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                "Connecting with ${targetSession.controllerName} will activate full Donkey Friend Access: Live GPS Radar, Voice Notes, Visual Check-ins, and Emergency SOS Alerts.",
+                style: GoogleFonts.quicksand(fontSize: 13, color: AppColors.warmBrownLight, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F5E9),
+                  borderRadius: BorderRadius.circular(AppRadius.r16),
+                  border: Border.all(color: const Color(0xFFC8E6C9)),
+                ),
+                child: Row(
+                  children: [
+                    const Text("🛡️", style: TextStyle(fontSize: 20)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        "Donkey Friend Access: Live Location, Voice, Camera & Emergency SOS Enabled",
+                        style: GoogleFonts.fredoka(fontSize: 11.5, color: const Color(0xFF1B5E20)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
           actions: [
             TextButton(
@@ -89,7 +115,7 @@ class _PairingScreenState extends State<PairingScreen> {
               child: Text("Cancel", style: GoogleFonts.quicksand(color: AppColors.warmBrownLight, fontWeight: FontWeight.w700)),
             ),
             DonkeyButton(
-              text: isConnecting ? "Connecting..." : "Connect 💙",
+              text: isConnecting ? "Connecting..." : "Connect as Donkey Friend 💙",
               isLoading: isConnecting,
               isFullWidth: false,
               height: 42,
@@ -105,7 +131,7 @@ class _PairingScreenState extends State<PairingScreen> {
                         if (success) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text("💙 Connected with ${targetSession.controllerName}! 🎉"),
+                              content: Text("💙 Connected with ${targetSession.controllerName} as Donkey Friend! 🎉"),
                               backgroundColor: const Color(0xFF2E7D32),
                             ),
                           );
@@ -144,6 +170,7 @@ class _PairingScreenState extends State<PairingScreen> {
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
                 "Type the 6-digit code or paste pairing token from your friend's screen.",
@@ -226,96 +253,25 @@ class _PairingScreenState extends State<PairingScreen> {
   }
 
   void _openQrScanner() {
-    bool isProcessing = false;
+    DonkeyQrScannerDialog.show(
+      context,
+      onCodeScanned: (rawValue) async {
+        final repo = context.read<PairingRepository>();
+        final check = await repo.validatePairingToken(rawValue);
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => Container(
-        height: MediaQuery.of(sheetContext).size.height * 0.75,
-        decoration: const BoxDecoration(
-          color: AppColors.warmCream,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
-        ),
-        child: Column(
-          children: [
-            const SizedBox(height: 12),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.borderSoft,
-                borderRadius: BorderRadius.circular(2),
+        if (check["result"] == PairingValidationResult.valid && check["session"] != null) {
+          _confirmAndConnect(check["session"] as PairingSession);
+        } else {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(check["message"] as String? ?? "QR code invalid or expired."),
+                backgroundColor: const Color(0xFFC62828),
               ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              "Scan Friend's QR Code 📷",
-              style: GoogleFonts.fredoka(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: AppColors.warmBrown,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              "Point your camera at the QR code on your friend's screen",
-              style: GoogleFonts.quicksand(
-                fontSize: 12.5,
-                color: AppColors.warmBrownLight,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.r24),
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(AppRadius.r24),
-                    border: Border.all(color: AppColors.donkeyBlue, width: 2),
-                  ),
-                  child: MobileScanner(
-                    onDetect: (capture) async {
-                      if (isProcessing) return;
-                      final barcodes = capture.barcodes;
-                      for (final barcode in barcodes) {
-                        final rawValue = barcode.rawValue;
-                        if (rawValue != null && rawValue.isNotEmpty) {
-                          isProcessing = true;
-                          final repo = context.read<PairingRepository>();
-                          final check = await repo.validatePairingToken(rawValue);
-
-                          if (sheetContext.mounted) {
-                            Navigator.pop(sheetContext);
-                          }
-
-                          if (check["result"] == PairingValidationResult.valid && check["session"] != null) {
-                            _confirmAndConnect(check["session"] as PairingSession);
-                          } else {
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(check["message"] as String? ?? "QR code invalid or expired."),
-                                  backgroundColor: const Color(0xFFC62828),
-                                ),
-                              );
-                            }
-                          }
-                          break;
-                        }
-                      }
-                    },
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-          ],
-        ),
-      ),
+            );
+          }
+        }
+      },
     );
   }
 
