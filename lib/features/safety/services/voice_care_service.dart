@@ -30,7 +30,14 @@ class VoiceCareService extends ChangeNotifier {
   }
 
   AudioPlayer _getPlayer() {
-    _audioPlayer ??= AudioPlayer();
+    if (_audioPlayer == null) {
+      _audioPlayer = AudioPlayer();
+      _audioPlayer!.onPlayerComplete.listen((_) {
+        _isPlaying = false;
+        _currentPlayingId = null;
+        notifyListeners();
+      });
+    }
     return _audioPlayer!;
   }
 
@@ -129,12 +136,6 @@ class VoiceCareService extends ChangeNotifier {
       _currentPlayingId = id;
       _isPlaying = true;
       notifyListeners();
-
-      player.onPlayerComplete.listen((_) {
-        _isPlaying = false;
-        _currentPlayingId = null;
-        notifyListeners();
-      });
 
       await player.play(DeviceFileSource(tempFile.path));
     } catch (e) {

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class NativeAlarmService {
   static final NativeAlarmService _instance = NativeAlarmService._internal();
@@ -21,6 +23,34 @@ class NativeAlarmService {
       if (taskId != null && taskId.isNotEmpty) {
         _alarmTriggerController.add(taskId);
       }
+    }
+  }
+
+  /// Starts the foreground service that keeps the app alive in the background.
+  Future<void> startKeepAlive() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    try {
+      await _channel.invokeMethod('startKeepAlive');
+      // Ask once to be exempt from battery optimisation so Android doesn't
+      // kill the background service.
+      final prefs = await SharedPreferences.getInstance();
+      if (!(prefs.getBool('asked_battery_opt') ?? false)) {
+        await prefs.setBool('asked_battery_opt', true);
+        if (!await Permission.ignoreBatteryOptimizations.isGranted) {
+          await Permission.ignoreBatteryOptimizations.request();
+        }
+      }
+    } catch (e) {
+      debugPrint("Start keep-alive error: $e");
+    }
+  }
+
+  Future<void> stopKeepAlive() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    try {
+      await _channel.invokeMethod('stopKeepAlive');
+    } catch (e) {
+      debugPrint("Stop keep-alive error: $e");
     }
   }
 

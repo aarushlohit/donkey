@@ -28,6 +28,10 @@ import 'package:donkey/shared/widgets/donkey_bottom_nav.dart';
 
 import 'package:donkey/features/notifications/data/notification_repository.dart';
 import 'package:donkey/features/safety/services/advanced_sos_service.dart';
+import 'package:donkey/features/safety/presentation/widgets/sos_overlay.dart';
+import 'package:donkey/features/notifications/presentation/screens/incoming_message_screen.dart';
+import 'package:donkey/core/services/notification_actions.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:donkey/features/safety/services/device_status_service.dart';
 import 'package:donkey/features/safety/services/safety_location_service.dart';
 import 'package:donkey/features/safety/services/voice_care_service.dart';
@@ -53,9 +57,19 @@ void main() async {
             builder: (_) => AlarmScreen(taskId: taskId),
           ),
         );
+
       }
     },
   );
+
+  NotificationService().onShowPopup = (data) {
+    appNavigatorKey.currentState?.push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => IncomingMessageScreen(data: data),
+      ),
+    );
+  };
 
   runApp(const DonkeyApp());
 }
@@ -73,6 +87,16 @@ class DonkeyApp extends StatelessWidget {
           update: (_, auth, taskRepo) {
             final repo = taskRepo ?? TaskRepository();
             repo.updateUserId(auth.currentUser?.id ?? "demo_user");
+            // Background notification buttons need to know who is signed in.
+            SharedPreferences.getInstance().then((p) {
+              final id = auth.currentUser?.id;
+              if (id != null && id.isNotEmpty) {
+                p.setString(kPrefUserId, id);
+                p.setString(kPrefUserName, auth.currentUser?.displayName ?? '');
+              } else {
+                p.remove(kPrefUserId);
+              }
+            });
             return repo;
           },
         ),
@@ -96,8 +120,32 @@ class DonkeyApp extends StatelessWidget {
           },
         ),
         ChangeNotifierProvider(create: (_) => AdvancedSosService()),
-        ChangeNotifierProvider(create: (_) => DeviceStatusService()),
-        ChangeNotifierProvider(create: (_) => SafetyLocationService()),
+        ChangeNotifierProxyProvider<AuthRepository, DeviceStatusService>(
+          lazy: false,
+          create: (_) => DeviceStatusService(),
+          update: (_, auth, deviceStatus) {
+            final service = deviceStatus ?? DeviceStatusService();
+            final id = auth.currentUser?.id;
+            if (auth.isAuthenticated && id != null && id.isNotEmpty) {
+              service.startSyncing(id);
+              NativeAlarmService().startKeepAlive();
+            } else {
+              service.stopSyncing();
+              NativeAlarmService().stopKeepAlive();
+            }
+            return service;
+          },
+        ),
+        ChangeNotifierProxyProvider<AuthRepository, SafetyLocationService>(
+          lazy: false,
+          create: (_) => SafetyLocationService(),
+          update: (_, auth, location) {
+            final service = location ?? SafetyLocationService();
+            final id = auth.currentUser?.id;
+            if (auth.isAuthenticated && id != null) service.resumeIfActive(id);
+            return service;
+          },
+        ),
         ChangeNotifierProvider(create: (_) => VoiceCareService()),
         ProxyProvider<PairingRepository, ControllerService>(
           update: (_, pairingRepo, _) => ControllerService(
@@ -109,9 +157,10 @@ class DonkeyApp extends StatelessWidget {
         navigatorKey: appNavigatorKey,
         title: 'DONKEY',
         debugShowCheckedModeBanner: false,
+        builder: (context, child) => SosOverlay(child: child ?? const SizedBox.shrink()),
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
-        themeMode: ThemeMode.system,
+        themeMode: ThemeMode.light,
         home: const AppFlowRoot(),
       ),
     );
@@ -155,6 +204,12 @@ class _AppFlowRootState extends State<AppFlowRoot> {
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final launch = await NotificationService().launchResponse();
+      final launchData = NotificationActionHandler.decode(launch?.payload);
+      final launchKind = launchData?['kind'] as String?;
+      if (launchData != null && launchKind != null && launchKind != NotificationKind.reminder) {
+        NotificationService().onShowPopup?.call(launchData);
+      }
       final initialTaskId = await NativeAlarmService().getInitialAlarmPayload();
       if (initialTaskId != null && initialTaskId.isNotEmpty) {
         appNavigatorKey.currentState?.push(

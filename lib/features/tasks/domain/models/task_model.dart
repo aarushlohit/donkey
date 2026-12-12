@@ -102,7 +102,16 @@ class TaskModel {
   List<int> get repeatDays => selectedDays;
   bool get isActive => enabled;
   int get reminderMinutes => reminderMinutesBefore;
-  bool get isCompleted => status == TaskStatus.completed;
+  /// One-off reminders stay completed; recurring ones count as done only for
+  /// the day they were completed, so they come back as pending the next day.
+  bool get isCompleted {
+    if (status != TaskStatus.completed) return false;
+    if (scheduleType == ScheduleType.once) return true;
+    final done = completedAt;
+    if (done == null) return true;
+    final now = DateTime.now();
+    return done.year == now.year && done.month == now.month && done.day == now.day;
+  }
   bool get isSnoozed => status == TaskStatus.snoozed;
 
   /// Exact priority order:

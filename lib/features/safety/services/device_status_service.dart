@@ -11,7 +11,7 @@ class DeviceStatusService extends ChangeNotifier {
   }
 
   final Battery _battery = Battery();
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  FirebaseFirestore get _firestore => FirebaseFirestore.instance;
 
   int _batteryLevel = 100;
   BatteryState _batteryState = BatteryState.unknown;

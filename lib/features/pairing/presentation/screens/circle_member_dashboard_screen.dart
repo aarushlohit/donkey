@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +9,7 @@ import 'package:donkey/features/pairing/data/pairing_repository.dart';
 import 'package:donkey/features/pairing/domain/models/pairing_session.dart';
 import 'package:donkey/features/safety/presentation/screens/live_safety_map_screen.dart';
 import 'package:donkey/shared/widgets/donkey_button.dart';
+import 'package:donkey/features/safety/services/voice_care_service.dart';
 
 class CircleMemberDashboardScreen extends StatefulWidget {
   final PairingSession member;
@@ -183,70 +185,117 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
   }
 
   void _showVoiceCheerDialog(String memberUserId, String memberName) {
-    final noteCtrl = TextEditingController(text: "You are doing great! Keep going! 💙");
-    bool isSending = false;
+    final voice = VoiceCareService();
+    final auth = context.read<AuthRepository>();
+    final me = auth.currentUser;
+    const maxSeconds = 20;
+    bool recording = false;
+    bool sending = false;
+    int seconds = 0;
+    Timer? ticker;
+    String status = "Hold the button and speak";
+
+    Future<void> finish(BuildContext ctx, StateSetter setDialogState) async {
+      ticker?.cancel();
+      if (!recording) return;
+      recording = false;
+      final audio = await voice.stopRecording();
+      if (audio == null || seconds < 1) {
+        setDialogState(() => status = "Too short — hold a little longer");
+        return;
+      }
+      setDialogState(() {
+        sending = true;
+        status = "Sending...";
+      });
+      final ok = me != null &&
+          await voice.sendVoiceCheer(
+            senderId: me.id,
+            senderName: me.displayName,
+            partnerUserId: memberUserId,
+            audioBase64: audio,
+            durationSeconds: seconds,
+          );
+      if (ctx.mounted) Navigator.pop(ctx);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(ok ? "🎙️ Voice note sent to $memberName — it plays on their phone 🎵" : "Could not send the voice note"),
+            backgroundColor: ok ? const Color(0xFF2E7D32) : const Color(0xFFC62828),
+          ),
+        );
+      }
+    }
 
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r24)),
           backgroundColor: AppColors.warmCream,
           title: Text(
-            "Send Voice Cheer to $memberName 🎙️",
+            "Voice note to $memberName 🎙️",
             style: GoogleFonts.fredoka(fontWeight: FontWeight.w700, color: AppColors.warmBrown),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                "Send a voice note cheer that plays automatically on $memberName's device 🎵",
+                "$memberName hears it automatically while the app is running.",
+                textAlign: TextAlign.center,
                 style: GoogleFonts.quicksand(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.warmBrownLight),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: noteCtrl,
-                maxLines: 2,
-                decoration: InputDecoration(
-                  fillColor: Colors.white,
-                  filled: true,
-                  hintText: "Voice cheer message text...",
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.r16)),
+              const SizedBox(height: 18),
+              GestureDetector(
+                onLongPressStart: sending
+                    ? null
+                    : (_) async {
+                        final started = await voice.startRecording();
+                        if (!started) {
+                          setDialogState(() => status = "Microphone permission is needed");
+                          return;
+                        }
+                        recording = true;
+                        seconds = 0;
+                        setDialogState(() => status = "Recording... release to send");
+                        ticker = Timer.periodic(const Duration(seconds: 1), (t) {
+                          seconds++;
+                          if (seconds >= maxSeconds) {
+                            finish(ctx, setDialogState);
+                          } else {
+                            setDialogState(() {});
+                          }
+                        });
+                      },
+                onLongPressEnd: sending ? null : (_) => finish(ctx, setDialogState),
+                child: Container(
+                  width: 110,
+                  height: 110,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: recording ? const Color(0xFFD32F2F) : AppColors.donkeyBlue,
+                  ),
+                  child: Icon(recording ? Icons.mic : Icons.mic_none_rounded, color: Colors.white, size: 52),
                 ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                recording ? "$seconds s / $maxSeconds s" : status,
+                style: GoogleFonts.quicksand(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.warmBrown),
               ),
             ],
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text("Cancel", style: GoogleFonts.quicksand(color: AppColors.warmBrownLight, fontWeight: FontWeight.w700)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.donkeyBlue,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
-              ),
-              onPressed: isSending
+              onPressed: sending
                   ? null
                   : () async {
-                      setDialogState(() => isSending = true);
-                      final repo = context.read<PairingRepository>();
-                      await repo.sendVoiceCheerNote(
-                        targetUserId: memberUserId,
-                        noteText: noteCtrl.text.trim(),
-                      );
-                      if (context.mounted) {
-                        Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text("🎙️ Voice cheer note sent to $memberName! 🎵"),
-                            backgroundColor: const Color(0xFF2E7D32),
-                          ),
-                        );
-                      }
+                      ticker?.cancel();
+                      if (recording) await voice.stopRecording();
+                      if (ctx.mounted) Navigator.pop(ctx);
                     },
-              child: Text("Send Voice Note 🎙️", style: GoogleFonts.fredoka(fontWeight: FontWeight.w700)),
+              child: Text("Close", style: GoogleFonts.quicksand(color: AppColors.warmBrownLight, fontWeight: FontWeight.w700)),
             ),
           ],
         ),
@@ -492,7 +541,8 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
                 stream: FirebaseFirestore.instance.collection("users").doc(memberUserId).collection("deviceStatus").doc("current").snapshots(),
                 builder: (context, snapshot) {
                   final data = snapshot.data?.data() as Map<String, dynamic>?;
-                  final battery = data?['batteryLevel'] as int? ?? 85;
+                  final batteryValue = data?['batteryLevel'] as int?;
+                  final battery = batteryValue?.toString() ?? '—';
                   final isCharging = data?['isCharging'] as bool? ?? false;
 
                   return Container(
@@ -509,7 +559,7 @@ class _CircleMemberDashboardScreenState extends State<CircleMemberDashboardScree
                         const SizedBox(height: 10),
                         Row(
                           children: [
-                            _statusChip("🔋 Battery", "$battery% ${isCharging ? '⚡' : ''}", const Color(0xFFE8F5E9), const Color(0xFF2E7D32)),
+                            _statusChip("🔋 Battery", "${batteryValue == null ? '—' : '$battery%'} ${isCharging ? '⚡' : ''}", const Color(0xFFE8F5E9), const Color(0xFF2E7D32)),
                             const SizedBox(width: 8),
                             _statusChip("📍 Location", "Shared", const Color(0xFFE1F5FE), AppColors.donkeyBlueDark),
                           ],

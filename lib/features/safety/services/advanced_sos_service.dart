@@ -16,7 +16,7 @@ class AdvancedSosService extends ChangeNotifier {
     _initShakeDetection();
   }
 
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  FirebaseFirestore get _firestore => FirebaseFirestore.instance;
   StreamSubscription<UserAccelerometerEvent>? _accelSubscription;
 
   SosState _state = SosState.idle;
@@ -35,6 +35,27 @@ class AdvancedSosService extends ChangeNotifier {
   static const int _shakesRequired = 3;
   static const Duration _shakeWindow = Duration(milliseconds: 1800);
   DateTime? _lastSosTriggerTime;
+
+  String _ctxUserId = "";
+  String _ctxUserName = "Donkey User";
+  List<String> _ctxPartnerIds = const [];
+
+  /// Keeps the identity/partners used when SOS fires from the shake gesture.
+  void updateContext({
+    required String userId,
+    required String userName,
+    required List<String> partnerIds,
+  }) {
+    _ctxUserId = userId;
+    _ctxUserName = userName;
+    _ctxPartnerIds = partnerIds;
+  }
+
+  Future<void> resolveCurrent() => resolveSos(
+        userId: _ctxUserId,
+        userName: _ctxUserName,
+        partnerIds: _ctxPartnerIds,
+      );
 
   SosState get state => _state;
   int get countdownSeconds => _countdownSeconds;
@@ -147,9 +168,9 @@ class AdvancedSosService extends ChangeNotifier {
       } else {
         timer.cancel();
         triggerSos(
-          userId: userId ?? "user",
-          userName: userName ?? "Donkey User",
-          partnerIds: partnerIds,
+          userId: userId ?? _ctxUserId,
+          userName: userName ?? _ctxUserName,
+          partnerIds: partnerIds.isNotEmpty ? partnerIds : _ctxPartnerIds,
         );
       }
     });
@@ -167,6 +188,11 @@ class AdvancedSosService extends ChangeNotifier {
     List<String> partnerIds = const [],
   }) async {
     _countdownTimer?.cancel();
+    if (userId.isEmpty || userId == "demo_user") {
+      _state = SosState.idle;
+      notifyListeners();
+      return;
+    }
     _state = SosState.active;
     final sosId = "sos_${DateTime.now().millisecondsSinceEpoch}";
     _activeSosId = sosId;
@@ -223,6 +249,7 @@ class AdvancedSosService extends ChangeNotifier {
             "body": "$userName activated an Emergency SOS Beacon! Tap to view live location.",
             "timestamp": DateTime.now().toIso8601String(),
             "isRead": false,
+            "dataPayload": {"kind": "sos", "senderId": userId, "senderName": userName, "refId": sosId, "title": "SOS from $userName"},
             "deepLinkDestination": "donkey://safety/sos?id=$sosId",
           });
         }
@@ -253,6 +280,7 @@ class AdvancedSosService extends ChangeNotifier {
   }) async {
     final sosId = _activeSosId ?? "sos_current";
     _state = SosState.resolved;
+    unawaited(SafetyLocationService().stopLiveLocationSharing(userId: userId));
     _activeSosId = null;
     notifyListeners();
 

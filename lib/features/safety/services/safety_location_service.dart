@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:url_launcher/url_launcher.dart';
 
@@ -24,6 +25,8 @@ class SafetyLocationService extends ChangeNotifier {
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
   StreamSubscription<Position>? _positionSubscription;
   Timer? _sharingTimer;
+  Timer? _heartbeatTimer;
+  String _sharingUserName = '';
 
   bool _isSharing = false;
   Position? _lastKnownPosition;
@@ -98,9 +101,10 @@ class SafetyLocationService extends ChangeNotifier {
     _positionSubscription?.cancel();
     try {
       _positionSubscription = Geolocator.getPositionStream(
-        locationSettings: const LocationSettings(
+        locationSettings: AndroidSettings(
           accuracy: LocationAccuracy.high,
-          distanceFilter: 10,
+          distanceFilter: 0,
+          intervalDuration: const Duration(seconds: 5),
         ),
       ).listen((Position position) {
         _lastKnownPosition = position;
@@ -113,6 +117,39 @@ class SafetyLocationService extends ChangeNotifier {
     } catch (e) {
       debugPrint("Failed to start position stream: $e");
     }
+
+    // Heartbeat: keep the partner's map fresh even when standing still or
+    // when the stream is quiet.
+    _sharingUserName = userName;
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 10), (_) async {
+      if (!_isSharing) return;
+      try {
+        final pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 8),
+          ),
+        );
+        _lastKnownPosition = pos;
+      } catch (_) {}
+      final pos = _lastKnownPosition;
+      if (pos != null) {
+        _lastUpdatedTime = DateTime.now();
+        await _updateFirestoreLocation(userId, _sharingUserName, pos, isLive: true);
+        notifyListeners();
+      }
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('live_share_user', userId);
+      await prefs.setString('live_share_name', userName);
+      if (_sharingExpiresAt != null) {
+        await prefs.setString('live_share_until', _sharingExpiresAt!.toIso8601String());
+      } else {
+        await prefs.remove('live_share_until');
+      }
+    } catch (_) {}
 
     // Log to safety history
     try {
@@ -131,9 +168,41 @@ class SafetyLocationService extends ChangeNotifier {
     return true;
   }
 
+  /// Resume a beacon that was running when the app was closed or restarted.
+  Future<void> resumeIfActive(String userId) async {
+    if (_isSharing || userId.isEmpty || userId == "demo_user") return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString('live_share_user') != userId) return;
+      final untilStr = prefs.getString('live_share_until');
+      int? minutes;
+      if (untilStr != null) {
+        final left = DateTime.tryParse(untilStr)?.difference(DateTime.now()).inMinutes ?? 0;
+        if (left <= 0) {
+          await prefs.remove('live_share_user');
+          return;
+        }
+        minutes = left;
+      }
+      await startLiveLocationSharing(
+        userId: userId,
+        userName: prefs.getString('live_share_name') ?? 'Donkey User',
+        durationMinutes: minutes,
+      );
+    } catch (e) {
+      debugPrint("Resume live location error: $e");
+    }
+  }
+
   Future<void> stopLiveLocationSharing({required String userId}) async {
     _positionSubscription?.cancel();
     _sharingTimer?.cancel();
+    _heartbeatTimer?.cancel();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('live_share_user');
+      await prefs.remove('live_share_until');
+    } catch (_) {}
     _isSharing = false;
     _sharingExpiresAt = null;
     notifyListeners();
@@ -191,6 +260,7 @@ class SafetyLocationService extends ChangeNotifier {
         "updatedAt": FieldValue.serverTimestamp(),
         "expiresAt": _sharingExpiresAt?.toIso8601String(),
       }, SetOptions(merge: true));
+      debugPrint("LIVE GPS UPDATE ${position.latitude},${position.longitude} at ${DateTime.now().toIso8601String()}");
     } catch (e) {
       debugPrint("Error updating firestore location: $e");
     }
@@ -248,6 +318,7 @@ class SafetyLocationService extends ChangeNotifier {
   void dispose() {
     _positionSubscription?.cancel();
     _sharingTimer?.cancel();
+    _heartbeatTimer?.cancel();
     super.dispose();
   }
 }

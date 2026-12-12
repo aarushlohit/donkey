@@ -22,15 +22,31 @@ class _PairingScreenState extends State<PairingScreen> {
   bool _isCreatingSession = true;
   int _remainingSeconds = 600; // 10 minutes
   Timer? _timer;
+  late final PairingRepository _repo;
+  late int _initialPairingCount;
+  bool _closedAfterPairing = false;
 
   @override
   void initState() {
     super.initState();
+    _repo = context.read<PairingRepository>();
+    _initialPairingCount = _repo.activePairings.length;
+    _repo.addListener(_onPairingsChanged);
     _initSession();
+  }
+
+  /// Someone accepted our invite: close this screen so the new member shows.
+  void _onPairingsChanged() {
+    if (_closedAfterPairing || !mounted) return;
+    if (_repo.activePairings.length > _initialPairingCount) {
+      _closedAfterPairing = true;
+      Navigator.of(context).maybePop();
+    }
   }
 
   @override
   void dispose() {
+    _repo.removeListener(_onPairingsChanged);
     _timer?.cancel();
     super.dispose();
   }

@@ -215,7 +215,14 @@ class SettingsScreen extends StatelessWidget {
                     icon: Icons.info_outline_rounded,
                     title: "About Donkey",
                     subtitle: "Version 1.0.0 • Tiny friends, Big reminders",
-                    onTap: () {},
+                    onTap: () {
+                      showAboutDialog(
+                        context: context,
+                        applicationName: "Donkey",
+                        applicationVersion: "1.0.0",
+                        applicationLegalese: "Tiny friends, Big reminders 🫏",
+                      );
+                    },
                   ),
                   _SettingsTile(
                     icon: Icons.logout_rounded,

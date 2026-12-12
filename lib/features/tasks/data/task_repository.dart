@@ -12,7 +12,7 @@ import 'package:donkey/core/services/native_alarm_service.dart';
 import 'package:donkey/features/pairing/data/pairing_repository.dart';
 
 class TaskRepository extends ChangeNotifier {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  FirebaseFirestore get _firestore => FirebaseFirestore.instance;
   String _userId;
   final List<TaskModel> _tasks = [];
   final List<TaskEvent> _events = [];
@@ -281,6 +281,10 @@ class TaskRepository extends ChangeNotifier {
       // Cancel ongoing alarm and stop native sound
       await NotificationService().cancelTaskReminder(taskId);
       await NativeAlarmService().stopAlarmSound();
+      if (updated.scheduleType != ScheduleType.once) {
+        // Recurring reminders must ring again at their next occurrence.
+        await NotificationService().scheduleTaskReminder(updated);
+      }
       _logEvent("TASK_COMPLETED", taskId, {"title": updated.title});
 
       if (pairingRepo != null) {

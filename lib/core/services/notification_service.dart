@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show DartPluginRegistrant;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -7,38 +9,16 @@ import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:donkey/core/services/desktop_notification_service.dart';
 import 'package:donkey/core/services/native_alarm_service.dart';
+import 'package:donkey/core/services/notification_actions.dart';
 import 'package:donkey/features/tasks/domain/models/task_model.dart';
-import 'package:donkey/features/tasks/data/task_repository.dart';
 import 'package:donkey/features/mascots/data/mascot_registry.dart';
 
 @pragma('vm:entry-point')
 void notificationTapBackground(NotificationResponse response) async {
   WidgetsFlutterBinding.ensureInitialized();
-  final taskId = response.payload;
-  final actionId = response.actionId;
-
-  debugPrint("ALARM ACTION RECEIVED (BACKGROUND): taskId=$taskId actionId=$actionId");
-
-  if (taskId != null && taskId.isNotEmpty) {
-    try {
-      final taskRepo = TaskRepository();
-      if (actionId == 'done' || actionId == 'complete') {
-        await taskRepo.markCompleted(taskId);
-        debugPrint("ALARM ACTION: MARK COMPLETED -> $taskId");
-      } else if (actionId == 'snooze_5') {
-        await taskRepo.snoozeTask(taskId, minutes: 5);
-        debugPrint("ALARM ACTION: SNOOZE 5M -> $taskId");
-      } else if (actionId == 'snooze' || actionId == 'snooze_10') {
-        await taskRepo.snoozeTask(taskId, minutes: 10);
-        debugPrint("ALARM ACTION: SNOOZE 10M -> $taskId");
-      } else if (actionId == 'dismiss') {
-        await taskRepo.markCompleted(taskId);
-        debugPrint("ALARM ACTION: DISMISS -> $taskId");
-      }
-    } catch (e) {
-      debugPrint("Background action handling error: $e");
-    }
-  }
+  DartPluginRegistrant.ensureInitialized();
+  debugPrint("NOTIFICATION ACTION (BACKGROUND): payload=${response.payload} action=${response.actionId}");
+  await NotificationActionHandler.handle(response.payload, response.actionId);
 }
 
 class NotificationService {
@@ -49,6 +29,9 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
   bool _isInitialized = false;
   Function(String taskId, String action)? _onActionCallback;
+
+  /// Shows a high-priority full-screen message (urgent alert, popup, photo request).
+  void Function(Map<String, dynamic> data)? onShowPopup;
 
   static const String alarmChannelId = "donkey_alarm_channel";
   static const String alarmChannelName = "Donkey Alarms & Reminders";
@@ -86,11 +69,25 @@ class NotificationService {
       await _localNotifications.initialize(
         initSettings,
         onDidReceiveNotificationResponse: (NotificationResponse response) {
-          final taskId = response.payload;
-          final actionId = response.actionId ?? "open";
-          debugPrint("ALARM RECEIVED (FOREGROUND/PAYLOAD): taskId=$taskId action=$actionId");
-          if (taskId != null && _onActionCallback != null) {
-            _onActionCallback!(taskId, actionId);
+          final payload = response.payload;
+          final actionId = response.actionId;
+          debugPrint("NOTIFICATION RESPONSE (FOREGROUND): payload=$payload action=$actionId");
+          final data = NotificationActionHandler.decode(payload);
+
+          if (NotificationActionHandler.isCompleteAction(actionId) ||
+              NotificationActionHandler.isSnoozeAction(actionId)) {
+            NotificationActionHandler.handle(payload, actionId);
+            return;
+          }
+
+          final kind = data?['kind'] as String?;
+          if (data != null && kind != null && kind != NotificationKind.reminder) {
+            // Alert / popup / photo request: open the full-screen message.
+            onShowPopup?.call(data);
+            return;
+          }
+          if (payload != null && payload != 'instant_reminder' && _onActionCallback != null) {
+            _onActionCallback!(data?['refId'] as String? ?? payload, actionId ?? "open");
           }
         },
         onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
@@ -290,6 +287,8 @@ class NotificationService {
     required String body,
     String? taskId,
     String mascotId = "donkey",
+    String kind = NotificationKind.reminder,
+    Map<String, dynamic>? data,
   }) async {
     final mascot = MascotRegistry.getMascotById(mascotId);
     final formattedTitle = "${mascot.emoji} $title";
@@ -303,6 +302,24 @@ class NotificationService {
 
     try {
       final notifId = DateTime.now().millisecondsSinceEpoch % 100000;
+
+      // Buttons depend on what the message is. Photo requests open the app so
+      // the person can take the picture themselves.
+      final List<AndroidNotificationAction> actions;
+      if (kind == NotificationKind.photoRequest) {
+        actions = const [
+          AndroidNotificationAction("take_photo", "TAKE PHOTO 📷", showsUserInterface: true),
+          AndroidNotificationAction("snooze_10", "LATER ⏳"),
+        ];
+      } else if (kind == NotificationKind.reminder || kind == NotificationKind.urgent || kind == NotificationKind.popup) {
+        actions = const [
+          AndroidNotificationAction("done", "MARK COMPLETE ✅"),
+          AndroidNotificationAction("snooze_10", "SNOOZE 10M ⏳"),
+        ];
+      } else {
+        actions = const [];
+      }
+
       final androidDetails = AndroidNotificationDetails(
         alarmChannelId,
         alarmChannelName,
@@ -311,28 +328,49 @@ class NotificationService {
         priority: Priority.high,
         fullScreenIntent: true,
         category: AndroidNotificationCategory.alarm,
-        actions: const <AndroidNotificationAction>[
-          AndroidNotificationAction("done", "MARK COMPLETE ✅"),
-          AndroidNotificationAction("snooze_10", "SNOOZE 10M ⏳"),
-        ],
+        actions: actions,
       );
       final notifDetails = NotificationDetails(
         android: androidDetails,
         linux: const LinuxNotificationDetails(),
       );
 
+      final payload = jsonEncode({
+        ...?data,
+        'kind': kind,
+        'notifId': notifId,
+        'notifTitle': formattedTitle,
+        'notifBody': body,
+        'refId': ?taskId,
+      });
+
       await _localNotifications.show(
         notifId,
         formattedTitle,
         body,
         notifDetails,
-        payload: taskId ?? "instant_reminder",
+        payload: payload,
       );
 
-      debugPrint("NOTIFICATION POSTED: timestamp=${DateTime.now()}");
+      debugPrint("NOTIFICATION POSTED: timestamp=${DateTime.now()} kind=$kind");
     } catch (e) {
       debugPrint("Show instant notification error: $e");
     }
+  }
+
+  /// Payload of the notification that cold-started the app, if any.
+  Future<NotificationResponse?> launchResponse() async {
+    try {
+      final details = await _localNotifications.getNotificationAppLaunchDetails();
+      if (details?.didNotificationLaunchApp ?? false) return details!.notificationResponse;
+    } catch (_) {}
+    return null;
+  }
+
+  Future<void> cancelById(int id) async {
+    try {
+      await _localNotifications.cancel(id);
+    } catch (_) {}
   }
 
   Future<void> cancelTaskReminder(String taskId) async {

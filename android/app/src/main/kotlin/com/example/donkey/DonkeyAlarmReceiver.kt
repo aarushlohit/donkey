@@ -11,6 +11,9 @@ import androidx.core.content.ContextCompat
 class DonkeyAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
+        if (action != "com.example.donkey.ALARM_TRIGGER") {
+            return
+        }
         val taskId = intent.getStringExtra("taskId") ?: "alarm_task"
         val title = intent.getStringExtra("title") ?: "DONKEY Reminder"
         val message = intent.getStringExtra("message") ?: "Time to complete your task! 🐴💙"

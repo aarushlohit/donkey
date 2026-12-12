@@ -1,29 +1,27 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    // Top-level User Profiles and Subcollections
+    // Circle members write into each other's activity/notification feeds,
+    // so access is limited to signed-in users rather than strictly per-owner.
     match /users/{userId} {
-      allow read, write: if true;
-      
+      allow read, write: if isAuthenticated();
+
       match /{allSubcollections=**} {
-        allow read, write: if true;
+        allow read, write: if isAuthenticated();
       }
     }
 
-    // Pairing Sessions for QR & 6-digit Code connection
     match /pairingSessions/{sessionId} {
-      allow read, write: if true;
+      allow read, write: if isAuthenticated();
     }
 
-    // Fallback for any other root collections
     match /{document=**} {
-      allow read, write: if true;
+      allow read, write: if false;
     }
   }
 }
-

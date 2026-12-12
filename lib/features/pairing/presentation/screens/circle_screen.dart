@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:donkey/features/pairing/presentation/widgets/circle_activity_tile.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:donkey/core/theme/design_tokens.dart';
@@ -427,30 +428,7 @@ class CircleScreen extends StatelessWidget {
                     ),
                   )
                 else
-                  ...circleActivities.take(10).map((act) {
-                    final msg = act['message'] as String? ?? "Activity updated";
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(AppRadius.r16),
-                        border: Border.all(color: AppColors.borderSoft),
-                      ),
-                      child: Row(
-                        children: [
-                          const Text("✨", style: TextStyle(fontSize: 16)),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              msg,
-                              style: GoogleFonts.quicksand(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textDark),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
+                  ...circleActivities.take(10).map((act) => CircleActivityTile(activity: act)),
               ],
               const SizedBox(height: 80),
             ],

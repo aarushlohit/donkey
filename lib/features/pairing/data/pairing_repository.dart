@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:donkey/features/safety/services/voice_care_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:donkey/features/pairing/domain/models/pairing_session.dart';
 import 'package:donkey/features/pairing/domain/models/remote_permissions.dart';
@@ -15,6 +16,7 @@ class PairingRepository extends ChangeNotifier {
   PairingSession? _activeSession;
   List<PairingSession> _activePairings = [];
   List<Map<String, dynamic>> _circleActivities = [];
+  bool _firstActivitiesSnapshotDone = false;
   RemotePermissions _myPermissions = const RemotePermissions.fullGuardian();
 
   StreamSubscription? _pairingsSubscription;
@@ -76,6 +78,7 @@ class PairingRepository extends ChangeNotifier {
   void _listenToCircleActivities() {
     try {
       _activitiesSubscription?.cancel();
+      _firstActivitiesSnapshotDone = false;
       _activitiesSubscription = _firestore
           .collection("users")
           .doc(_currentUserId)
@@ -84,6 +87,22 @@ class PairingRepository extends ChangeNotifier {
           .limit(30)
           .snapshots()
           .listen((snapshot) {
+        // Walkie-talkie: play new voice notes from the Circle as they arrive.
+        if (_firstActivitiesSnapshotDone) {
+          for (final change in snapshot.docChanges) {
+            if (change.type != DocumentChangeType.added) continue;
+            final d = change.doc.data();
+            if (d == null || d['type'] != 'VOICE_CHEER') continue;
+            if (d['senderId'] == _currentUserId) continue;
+            final audio = d['audioBase64'] as String?;
+            if (audio == null || audio.isEmpty) continue;
+            final ts = d['timestamp'];
+            final sentAt = ts is Timestamp ? ts.toDate() : DateTime.now();
+            if (DateTime.now().difference(sentAt).inMinutes > 2) continue;
+            VoiceCareService().playAudioBase64(change.doc.id, audio);
+          }
+        }
+        _firstActivitiesSnapshotDone = true;
         _circleActivities = snapshot.docs.map((doc) {
           final data = doc.data();
           return data;
@@ -316,11 +335,14 @@ class PairingRepository extends ChangeNotifier {
     });
     notifyListeners();
 
-    // Trigger instant system notification
-    NotificationService().showInstantReminder(
-      title: "💌 Reminder from $_currentUserName",
-      body: "$title: \"$message\"",
-    );
+    // Real recipients get their system notification from their own device
+    // (NotificationRepository); only simulate it locally for demo friends.
+    if (effectiveTargetId.startsWith("friend_")) {
+      NotificationService().showInstantReminder(
+        title: "💌 Reminder from $_currentUserName",
+        body: "$title: \"$message\"",
+      );
+    }
 
     try {
       if (!effectiveTargetId.startsWith("friend_")) {
@@ -332,6 +354,7 @@ class PairingRepository extends ChangeNotifier {
           "body": "$title: \"$message\"",
           "timestamp": DateTime.now().toIso8601String(),
           "isRead": false,
+          "dataPayload": {"kind": "reminder", "refId": reminderId, "senderId": _currentUserId, "senderName": _currentUserName, "title": title},
         });
         await _firestore.collection("users").doc(effectiveTargetId).collection("circleActivities").add({
           "type": "CUSTOM_REMINDER_SENT",
@@ -366,11 +389,14 @@ class PairingRepository extends ChangeNotifier {
     });
     notifyListeners();
 
-    // Trigger high-priority instant notification
-    NotificationService().showInstantReminder(
-      title: "⚡ URGENT ALERT from $_currentUserName",
-      body: urgentMessage,
-    );
+    // Real recipients get their system notification from their own device
+    // (NotificationRepository); only simulate it locally for demo friends.
+    if (effectiveTargetId.startsWith("friend_")) {
+      NotificationService().showInstantReminder(
+        title: "⚡ URGENT ALERT from $_currentUserName",
+        body: urgentMessage,
+      );
+    }
 
     try {
       if (!effectiveTargetId.startsWith("friend_")) {
@@ -381,6 +407,7 @@ class PairingRepository extends ChangeNotifier {
           "body": urgentMessage,
           "timestamp": DateTime.now().toIso8601String(),
           "isRead": false,
+          "dataPayload": {"kind": "urgent", "refId": alertId, "senderId": _currentUserId, "senderName": _currentUserName, "title": urgentMessage},
         });
 
         await _firestore.collection("users").doc(effectiveTargetId).collection("circleActivities").add({
@@ -415,11 +442,14 @@ class PairingRepository extends ChangeNotifier {
     });
     notifyListeners();
 
-    // Trigger instant system notification
-    NotificationService().showInstantReminder(
-      title: "🎙️ Voice Cheer from $_currentUserName",
-      body: noteText,
-    );
+    // Real recipients get their system notification from their own device
+    // (NotificationRepository); only simulate it locally for demo friends.
+    if (effectiveTargetId.startsWith("friend_")) {
+      NotificationService().showInstantReminder(
+        title: "🎙️ Voice Cheer from $_currentUserName",
+        body: noteText,
+      );
+    }
 
     try {
       if (!effectiveTargetId.startsWith("friend_")) {
@@ -429,6 +459,7 @@ class PairingRepository extends ChangeNotifier {
           "body": noteText,
           "timestamp": DateTime.now().toIso8601String(),
           "isRead": false,
+          "dataPayload": {"kind": "voice", "senderId": _currentUserId, "senderName": _currentUserName, "title": noteText},
         });
       }
     } catch (e) {
@@ -452,11 +483,14 @@ class PairingRepository extends ChangeNotifier {
     });
     notifyListeners();
 
-    // Trigger instant system notification
-    NotificationService().showInstantReminder(
-      title: "📷 Photo Check-In Request",
-      body: "$_currentUserName requested a quick photo check-in from you 📸",
-    );
+    // Real recipients get their system notification from their own device
+    // (NotificationRepository); only simulate it locally for demo friends.
+    if (effectiveTargetId.startsWith("friend_")) {
+      NotificationService().showInstantReminder(
+        title: "📷 Photo Check-In Request",
+        body: "$_currentUserName requested a quick photo check-in from you 📸",
+      );
+    }
 
     try {
       if (!effectiveTargetId.startsWith("friend_")) {
@@ -466,6 +500,7 @@ class PairingRepository extends ChangeNotifier {
           "body": "$_currentUserName wants a quick photo check-in from you 📸",
           "timestamp": DateTime.now().toIso8601String(),
           "isRead": false,
+          "dataPayload": {"kind": "photo_request", "senderId": _currentUserId, "senderName": _currentUserName, "title": "Photo check-in"},
         });
       }
     } catch (e) {
@@ -491,11 +526,14 @@ class PairingRepository extends ChangeNotifier {
     });
     notifyListeners();
 
-    // Trigger instant system notification
-    NotificationService().showInstantReminder(
-      title: "✨ $popupTitle",
-      body: popupMessage,
-    );
+    // Real recipients get their system notification from their own device
+    // (NotificationRepository); only simulate it locally for demo friends.
+    if (effectiveTargetId.startsWith("friend_")) {
+      NotificationService().showInstantReminder(
+        title: "✨ $popupTitle",
+        body: popupMessage,
+      );
+    }
 
     try {
       if (!effectiveTargetId.startsWith("friend_")) {
@@ -505,6 +543,7 @@ class PairingRepository extends ChangeNotifier {
           "body": popupMessage,
           "timestamp": DateTime.now().toIso8601String(),
           "isRead": false,
+          "dataPayload": {"kind": "popup", "senderId": _currentUserId, "senderName": _currentUserName, "title": popupMessage},
         });
       }
     } catch (e) {

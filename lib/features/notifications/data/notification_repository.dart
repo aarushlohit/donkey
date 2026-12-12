@@ -1,13 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import 'package:donkey/features/notifications/domain/models/notification_item.dart';
+import 'package:flutter/widgets.dart';
+import 'package:donkey/core/services/notification_actions.dart';
+import 'package:donkey/core/services/notification_service.dart';
 
 class NotificationRepository extends ChangeNotifier {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  FirebaseFirestore get _firestore => FirebaseFirestore.instance;
   String _userId;
   final List<NotificationItem> _notifications = [];
   StreamSubscription? _subscription;
@@ -64,7 +66,67 @@ class NotificationRepository extends ChangeNotifier {
     _notifications.sort((a, b) => b.timestamp.compareTo(a.timestamp));
   }
 
+  static String _kindOf(NotificationItem item) {
+    final k = item.dataPayload?['kind'] as String?;
+    if (k != null) return k;
+    switch (item.type) {
+      case NotificationType.sosActive:
+        return NotificationKind.sos;
+      case NotificationType.circleCustomReminder:
+        return NotificationKind.reminder;
+      case NotificationType.circleUrgentAlert:
+        return NotificationKind.urgent;
+      case NotificationType.voiceCheer:
+        return NotificationKind.voice;
+      case NotificationType.photoCheckin:
+        return NotificationKind.photo;
+      default:
+        return 'info';
+    }
+  }
+
+  /// High-priority messages take over the screen when the app is open and
+  /// become full-screen notifications otherwise.
+  void _announce(NotificationItem item, String docId) {
+    final kind = _kindOf(item);
+    final data = <String, dynamic>{
+      ...?item.dataPayload,
+      'kind': kind,
+      'refId': item.dataPayload?['refId'] ?? docId,
+      'notifTitle': item.title,
+      'notifBody': item.body,
+      'title': item.dataPayload?['title'] ?? item.body,
+    };
+    final state = WidgetsBinding.instance.lifecycleState;
+    final inForeground = state == null || state == AppLifecycleState.resumed || state == AppLifecycleState.inactive;
+    debugPrint("ANNOUNCE kind=$kind lifecycle=$state foreground=$inForeground");
+    const overlayKinds = {
+      NotificationKind.urgent,
+      NotificationKind.popup,
+      NotificationKind.photoRequest,
+      NotificationKind.sos,
+    };
+    if (inForeground && overlayKinds.contains(kind) && NotificationService().onShowPopup != null) {
+      NotificationService().onShowPopup!(data);
+      return;
+    }
+    NotificationService().showInstantReminder(
+      title: item.title,
+      body: item.body,
+      kind: kind,
+      taskId: kind == NotificationKind.reminder ? data['refId'] as String? : null,
+      data: data,
+    );
+  }
+
+  bool _firstSnapshotHandled = false;
+  final Set<String> _alreadyAnnounced = {};
+  DateTime _listenStartedAt = DateTime.now();
+
   void _startFirestoreSync() {
+    _firstSnapshotHandled = false;
+    _alreadyAnnounced.clear();
+    _listenStartedAt = DateTime.now();
     if (_userId.isEmpty || _userId == "demo_user" || _userId.startsWith("local_user_") || _userId == "offline_user") {
       return;
     }
@@ -77,6 +139,20 @@ class NotificationRepository extends ChangeNotifier {
           .snapshots()
           .listen((snapshot) {
         _isOnline = true;
+        // Show a system notification for items that arrive while the app runs
+        // (not for the backlog loaded on the first snapshot).
+        if (_firstSnapshotHandled) {
+          for (final change in snapshot.docChanges) {
+            if (change.type != DocumentChangeType.added) continue;
+            final item = NotificationItem.fromMap(change.doc.data() ?? {}, docId: change.doc.id);
+            if (item.isRead) continue;
+            // Backlog delivered late (cache/server sync) is not "new".
+            if (item.timestamp.isBefore(_listenStartedAt.subtract(const Duration(seconds: 30)))) continue;
+            if (!_alreadyAnnounced.add(change.doc.id)) continue;
+            _announce(item, change.doc.id);
+          }
+        }
+        _firstSnapshotHandled = true;
         _notifications.clear();
         for (final doc in snapshot.docs) {
           final data = doc.data();

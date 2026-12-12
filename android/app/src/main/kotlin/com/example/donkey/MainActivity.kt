@@ -92,6 +92,19 @@ class MainActivity : FlutterActivity() {
                     val appName = UsageStatsHelper.getForegroundAppName(this)
                     result.success(appName)
                 }
+                "startKeepAlive" -> {
+                    try {
+                        val svc = Intent(this, KeepAliveService::class.java)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc) else startService(svc)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.success(false)
+                    }
+                }
+                "stopKeepAlive" -> {
+                    stopService(Intent(this, KeepAliveService::class.java))
+                    result.success(true)
+                }
                 "getInitialAlarmPayload" -> {
                     val payload = initialAlarmTaskId
                     initialAlarmTaskId = null
